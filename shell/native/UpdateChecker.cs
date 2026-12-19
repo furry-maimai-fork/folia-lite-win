@@ -207,15 +207,16 @@ namespace FoliaLite.Native
             var downloadUrl = Json.Str(json, "downloadUrl").Trim();
             var assets = Json.Arr(json, "assets");
             string url;
-            if (explicitUrl.Length > 0)
+            if (assets != null && assets.Count > 0)
             {
-                url = explicitUrl;
-            }
-            else if (assets != null && assets.Count > 0)
-            {
-                // GitHub release JSON：只认 Windows 安装包；只有 APK 时宁可不提示。
+                // GitHub release JSON：优先从 assets 选 Windows 安装包；只有 APK 时宁可不提示。
+                // （GitHub API 的顶层 url 字段是 API 地址，不是下载链接，不能用。）
                 url = PickWindowsAsset(assets);
                 if (url.Length == 0) return null;
+            }
+            else if (explicitUrl.Length > 0 && explicitUrl.IndexOf("api.github.com/", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                url = explicitUrl;
             }
             else if (downloadUrl.Length > 0)
             {
