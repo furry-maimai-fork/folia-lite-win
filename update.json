@@ -3,6 +3,6 @@
   "channel": "stable",
   "tag": "v0.0.1",
   "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.1/Folia-Lite-Win-Setup-v0.0.1.exe",
-  "sha256": "96d4a9c5d232bba89ccde266fa2e5506ad8dfd0d24aff9d7ea6ce7d575cc0f2a",
+  "sha256": "547d12ade715f25fd177f4778d86f9bc126453d692251c42735635ae7947b8e9",
   "notes": "Folia-Lite Windows 0.0.1（hook-only）：曲目、进度、歌词与频谱只来自内置 PlayerCap v4.0.11；已完全删除 Windows 系统媒体（SMTC）与歌词 API/在线歌词匹配。上一首/下一首/暂停/拖动仅汽水音乐通过 hook（inspector）控制，其它平台只读。点击画面不再隐藏鼠标；妙控窗透明度/拖动已修复；歌词来源显示为 hook。单文件 exe 安装包；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
 }
