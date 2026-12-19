@@ -115,7 +115,7 @@ namespace FoliaLite.Native
                 {
                     if (!hasLyrics || lyricLineCount <= 0) return "";
                     var name = PlayerDisplayName(activePlayer);
-                    return name.Length > 0 ? "PlayerCap · " + name : "PlayerCap";
+                    return name.Length > 0 ? "hook · " + name : "hook";
                 }
             }
         }
@@ -180,7 +180,7 @@ namespace FoliaLite.Native
                 if (hasLyrics && lyricJson.Length > 0) return lyricJson;
                 return new JsonObjectBuilder()
                     .Num("rev", lyricRevision)
-                    .Str("source", "PlayerCap")
+                    .Str("source", "hook")
                     .Bool("manual", false)
                     .Bool("matching", false)
                     .Num("offset", 0)
@@ -1141,7 +1141,7 @@ namespace FoliaLite.Native
                 array.Raw(lineBuilder.ToString());
             }
             var name = PlayerDisplayName(player);
-            var source = name.Length > 0 ? "PlayerCap · " + name : "PlayerCap";
+            var source = name.Length > 0 ? "hook · " + name : "hook";
             json = new JsonObjectBuilder()
                 .Num("rev", rev)
                 .Str("source", source)

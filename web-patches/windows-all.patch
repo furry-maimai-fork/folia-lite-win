@@ -726,7 +726,7 @@ index abc1902..c4369ce 100644
          'settings.keepAwakeHint': '放歌的时候一直亮着屏陪你喵',
          'settings.lockVisualizer': '锁屏也露可视化',
 diff --git a/web/src/lite.css b/web/src/lite.css
-index 2339aea..d71f51f 100644
+index 2339aea..19e8d0e 100644
 --- a/web/src/lite.css
 +++ b/web/src/lite.css
 @@ -14,6 +14,14 @@ body {
@@ -744,7 +744,21 @@ index 2339aea..d71f51f 100644
  /* 电台墙：只有正在播放的这一张卡，卡片上只留上一首 / 下一首两格。 */
  .lite-wall .lattice-quick {
      display: none !important;
-@@ -1074,7 +1082,7 @@ input[type='range'],
+@@ -162,6 +170,13 @@ html.lite-remote body {
+     width: var(--lite-remote-width, 594px);
+ }
+ 
++/* WebView2 不实现 Electron 的 app-region；全部 no-drag，拖动由 RemoteWindow 注入脚本接管。 */
++.lite-remote-design .remote-window,
++.lite-remote-design .remote-window * {
++    -webkit-app-region: no-drag !important;
++    app-region: no-drag !important;
++}
++
+ /* 妙控窗长歌名不换行；超长时在标题行内横向滑动。 */
+ .lite-remote-design .remote-song,
+ .lite-remote-design .remote-song__row,
+@@ -1074,7 +1089,7 @@ input[type='range'],
      }
  }
  
@@ -783,6 +797,46 @@ index da38333..6733348 100644
                  data-testid="player-visual-surface"
                  style={{ touchAction: 'none' }}
                  onPointerDown={onGesturePointerDown}
+diff --git a/web/src/pages/LiteRemotePage.tsx b/web/src/pages/LiteRemotePage.tsx
+index d78b2ca..15d26cb 100644
+--- a/web/src/pages/LiteRemotePage.tsx
++++ b/web/src/pages/LiteRemotePage.tsx
+@@ -24,13 +24,9 @@ export default function LiteRemotePage({ model }: Props) {
+     const designHeight = DESIGN_HEIGHT;
+     const backgroundMode = model.state.remoteWindowBackground || 'default';
+     const cardColor = model.state.remoteWindowColor || '#111114';
+-    const cardOpacity = Math.min(1, Math.max(0.2, Number(model.state.remoteWindowOpacity) || 0.95));
+-    const cardBackground = (() => {
+-        const match = /^#([0-9a-f]{6})$/i.exec(cardColor);
+-        if (!match) return `rgba(17, 17, 20, ${cardOpacity})`;
+-        const value = parseInt(match[1], 16);
+-        return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${cardOpacity})`;
+-    })();
++    // 整窗透明度改由原生 layered window 的 LWA_ALPHA 应用（见 RemoteWindow.SetOpacity）；
++    // 这里保持卡片底色不透明，避免 CSS 和原生 alpha 叠加后过度透明。
++    const cardBackground = cardColor;
+ 
+     useEffect(() => {
+         // RemoteControlApp reads these on mount; remount when the native settings change.
+@@ -93,8 +89,8 @@ export default function LiteRemotePage({ model }: Props) {
+         const block = (event: PointerEvent) => {
+             const target = event.target as HTMLElement | null;
+             if (!target) return;
+-            // Slider/buttons/progress: dragging the control must not move the whole window.
+-            if (target.closest('input, button, .remote-line, .remote-deck, .remote-cover, .remote-song, .remote-song__title, .remote-song__cardtitle')) {
++            // Only real controls / open sheets block drag; cover/title/lyrics/empty areas drag the window.
++            if (target.closest('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="slider"], .remote-sheet, .remote-tools')) {
+                 if (timer) window.clearTimeout(timer);
+                 setRemoteDragBlocked(true);
+             }
+@@ -186,7 +182,6 @@ export default function LiteRemotePage({ model }: Props) {
+                     transform: `scale(${scale})`,
+                     '--lite-remote-bg': cardBackground,
+                     '--lite-remote-width': `${DESIGN_WIDTH}px`,
+-                    '--lite-remote-opacity': cardOpacity,
+                 } as CSSProperties}
+             >
+                 <RemoteControlApp key={remoteRev} />
 diff --git a/web/src/panel/LiteAboutTab.tsx b/web/src/panel/LiteAboutTab.tsx
 index 13e83a7..8084e1c 100644
 --- a/web/src/panel/LiteAboutTab.tsx
@@ -826,7 +880,7 @@ index 13e83a7..8084e1c 100644
                      <Download size={15} />
                  </PanelIconButton>
 diff --git a/web/src/panel/LiteLyricsTab.tsx b/web/src/panel/LiteLyricsTab.tsx
-index c395258..1a51f5d 100644
+index c395258..84c0203 100644
 --- a/web/src/panel/LiteLyricsTab.tsx
 +++ b/web/src/panel/LiteLyricsTab.tsx
 @@ -1,20 +1,12 @@
@@ -928,7 +982,7 @@ index c395258..1a51f5d 100644
 -                    </PanelIconButton>
 -                )}
 +            <PanelRow label={t('localMusic.lyrics')} hint={hint}>
-+                <span className="rounded-lg bg-[var(--st-fill2)] px-2 py-1 text-[10px] text-[color:var(--st-t2)]">PlayerCap hook</span>
++                <span className="rounded-lg bg-[var(--st-fill2)] px-2 py-1 text-[10px] text-[color:var(--st-t2)]">hook</span>
              </PanelRow>
  
              <LyricTimelineOffsetControl

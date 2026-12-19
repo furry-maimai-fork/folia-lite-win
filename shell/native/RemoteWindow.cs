@@ -59,6 +59,7 @@ namespace FoliaLite.Native
         private bool allowClose;
         private bool dragFallbackEnabled = true;
         private double scale = DefaultScale;
+        private double opacity = 0.95;
         private Point homeLocation;
 
         public RemoteWindow(CoreWebView2Environment environment, string appData, string webRoot,
@@ -279,17 +280,22 @@ namespace FoliaLite.Native
         {
             if (form.IsDisposed || !form.IsHandleCreated) return;
             var hwnd = form.Handle;
-            if (locked)
-            {
-                // 只有 layered+transparent 才能让整窗鼠标穿透；LWA_ALPHA=255 让内容照常显示。
-                FloatingNative.SetExStyleBits(hwnd, FloatingNative.WsExLayered | FloatingNative.WsExTransparent, 0);
-                FloatingNative.SetLayeredWindowAttributes(hwnd, 0, 255, FloatingNative.LwaAlpha);
-            }
-            else
-            {
-                FloatingNative.SetExStyleBits(hwnd, 0, FloatingNative.WsExLayered | FloatingNative.WsExTransparent);
-            }
+            // 妙控窗透明度：整窗 always layered，LWA_ALPHA 让桌面从窗口后面透出来。
+            // 未锁定时不设置 WS_EX_TRANSPARENT，按钮/拖动照常点击；锁定时再加穿透位。
+            var alpha = (byte)Math.Max(30, Math.Min(255, Math.Round(opacity * 255.0)));
+            FloatingNative.SetExStyleBits(hwnd,
+                FloatingNative.WsExLayered | (locked ? FloatingNative.WsExTransparent : 0),
+                locked ? 0 : FloatingNative.WsExTransparent);
+            FloatingNative.SetLayeredWindowAttributes(hwnd, 0, alpha, FloatingNative.LwaAlpha);
             FloatingNative.RefreshFrame(hwnd);
+        }
+
+        /// <summary>设置整窗不透明度（0.2–1.0）；透明度设置现在真正作用于妙控窗 HWND。</summary>
+        public void SetOpacity(double value)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value)) value = 0.95;
+            opacity = Math.Max(0.2, Math.Min(1.0, value));
+            OnUi(ApplyLockStyle);
         }
 
         /// <summary>锁定 = 鼠标穿透（点不到按钮、拖不动），解锁恢复。运行时切换安全。</summary>
@@ -426,6 +432,12 @@ namespace FoliaLite.Native
                 {
                     try { if (!form.IsDisposed) form.BackColor = color; } catch { }
                 });
+            }
+
+            if (state.ContainsKey("remoteWindowOpacity"))
+            {
+                var nextOpacity = Json.Num(state, "remoteWindowOpacity", 0.95);
+                SetOpacity(nextOpacity);
             }
         }
 
@@ -609,7 +621,7 @@ namespace FoliaLite.Native
   else announceSoon();
   setTimeout(announce, 2500);
 
-  var BLOCKED = 'button,input,textarea,select,a,[contenteditable=""true""],[role=""button""],[role=""slider""],.remote-line,.remote-deck,.remote-cover,.remote-song,.remote-song__title,.remote-song__cardtitle,.remote-sheet,.remote-tools';
+  var BLOCKED = 'button,input,textarea,select,a,[contenteditable=""true""],[role=""button""],[role=""slider""],.remote-sheet,.remote-tools';
   var dragging = false;
   var moved = false;
   var startX = 0, startY = 0, lastX = 0, lastY = 0;

@@ -11,7 +11,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.exe` （单文件安装包，SHA-256：`8ee3efbd1a84385a7a7be3132d21df89a046d3106112c8a3e8cfe125dd0cd24a`）。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.exe` （单文件安装包，SHA-256：`96d4a9c5d232bba89ccde266fa2e5506ad8dfd0d24aff9d7ea6ce7d575cc0f2a`）。
 2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.1.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
@@ -54,6 +54,7 @@ Windows 版 0.0.1 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 - **壁纸模式**：把主窗口挂到桌面 WorkerW（桌面图标下方，Win10 classic 实测）；托盘「显示主界面」或退出壁纸模式会还原窗口大小/样式/位置。壁纸模式下再按关闭不会把窗口藏到托盘；请用托盘退出。
 - **妙控窗**：用上游 RemoteControlApp 页面开独立透明 WebView2 窗口；可拖动、调整缩放，锁定后点击穿透，再点托盘「解锁妙控窗」恢复。
 - **播放页透明背景（上游同款「透明背景」）**：托盘「透明背景」或「设置 → 妙控窗与显示 → 播放页透明背景」把**主窗口自身**的底色和播放页背景/可视化背景变透明（不是再开一个悬浮窗）。透明由主窗口色键 + WebView2 透明底实现；可见的歌词/控件仍能点击，开启时按上游语义解除点击穿透；想整窗穿透再用「主窗口点击穿透（锁定）」。之前自建的全屏 OverlayWindow 已停用，不再创建第二块悬浮窗；Android 的「悬浮窗与唤醒」设置段在 Windows 上隐藏。
+- **妙控窗透明度 / 拖动**：透明度滑块现在真正作用于原生 layered window 的 `LWA_ALPHA`（20%–100% 实时生效；之前只改 CSS，窗体不透明所以看起来不生效）。封面、歌曲标题、歌词和空白区都可以拖动妙控窗；按钮/进度条/弹层保留交互。WebView2 下已关闭 Electron 的 `app-region`，由 `RemoteWindow` 注入脚本接管拖动。
 - **切歌/拖动进度**：上一首/下一首/暂停/拖动全部走 hook。汽水音乐走 PlayerCap 已打开的 inspector 的 queue / player 服务（`playNext` / `playPrevious` / `resume` / `suspend` / `seekSeconds`）；其它平台在 PlayerCap 中只读，控制为无操作。系统媒体（SMTC）已整体删除，不再有任何 SMTC 回退。
 
 ### 界面与交互

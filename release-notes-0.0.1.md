@@ -6,7 +6,7 @@
 
 - 下载 `Folia-Lite-Win-Setup-v0.0.1.exe`，双击运行即可（单文件安装包，无需解压）。
 - 默认装到 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限；首次运行需要 WebView2 运行时（安装向导可引导安装）。
-- 安装包 SHA-256：`8ee3efbd1a84385a7a7be3132d21df89a046d3106112c8a3e8cfe125dd0cd24a`
+- 安装包 SHA-256：`96d4a9c5d232bba89ccde266fa2e5506ad8dfd0d24aff9d7ea6ce7d575cc0f2a`
 
 ## 本次内容
 
@@ -18,6 +18,9 @@
 - **删除歌词 API 功能**：设置里的「歌词 API」开关/模式、歌词页接收模式、在线搜歌/手动匹配入口与设置搜索项已移除；歌词只来自 hook，未到歌词显示「未找到歌词」。
 - **控制全部走 hook**：上一首/下一首/暂停/拖动均由汽水音乐 inspector 完成；其它平台 hook 只读，按钮为无操作（不回退 SMTC）。
 - **点击画面不再隐藏鼠标**：点击空白仍可收起界面，但鼠标指针不再被设为隐藏。
+- **妙控窗透明度修复**：透明度滑块现在走原生 layered window 的 `LWA_ALPHA`（20%–100% 实时生效）；此前只改了页面 CSS，原生窗体仍不透明，所以看起来不生效。
+- **妙控窗拖动修复**：封面、歌曲标题、歌词和空白区都能拖动窗口，只排除按钮/进度条/弹层；并关闭 WebView2 下无效的 Electron `app-region`。
+- **歌词来源显示为 hook**：歌词页的来源/状态改为 `hook` / `hook · 播放器名`，不再显示 PlayerCap 作为来源名。
 - **单文件安装包**：Setup 安装向导与完整 payload 打进一个 exe，无需 zip 解压。
 - **安卓版图标**：应用 exe / 安装器 / 托盘 / favicon 统一使用手机版 Folia-Lite 的启动图标。
 - **更新检查**：默认读取 `https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`；关于页仓库地址指向本仓库。

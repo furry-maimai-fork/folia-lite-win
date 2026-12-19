@@ -1,0 +1,1 @@
+import{la as e}from"./index-NAecP91q.js";var t={name:`rows-2`,size:24,node:[[`rect`,{width:`18`,height:`18`,x:`3`,y:`3`,rx:`2`,key:`afitv7`}],[`path`,{d:`M3 12h18`,key:`1i2n21`}]],aliases:[`rows`]};t.node;var n=e(t);export{t as __iconData,n as default};

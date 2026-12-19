@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-CEr9Ave-.js";

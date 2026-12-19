@@ -108,7 +108,7 @@ namespace FoliaLite.Native
         private int SourceLyricRevision() { return playerCap != null ? playerCap.LyricRevision : 0; }
         private string SourceLyricStatus()
         {
-            if (PlayerCapLyricsPending) return "PlayerCap · 歌词加载中…";
+            if (PlayerCapLyricsPending) return "hook · 歌词加载中…";
             if (PlayerCapLyricsActive) return playerCap.LyricStatusText;
             return PlayerCapActive ? "未找到歌词" : "";
         }
@@ -117,7 +117,7 @@ namespace FoliaLite.Native
         private static string EmptyLyricJson()
         {
             return new JsonObjectBuilder()
-                .Num("rev", 0).Str("source", "PlayerCap").Bool("manual", false).Bool("matching", false)
+                .Num("rev", 0).Str("source", "hook").Bool("manual", false).Bool("matching", false)
                 .Num("offset", 0).Bool("wordLevel", false).Raw("lines", "[]").ToString();
         }
         private bool SourcePlaying() { return PlayerCapActive ? playerCap.IsPlaying : media.IsPlaying; }

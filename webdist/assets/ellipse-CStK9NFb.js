@@ -1,1 +1,0 @@
-import{la as e}from"./index-BTBV-ajT.js";var t={name:`ellipse`,size:24,node:[[`ellipse`,{cx:`12`,cy:`12`,rx:`10`,ry:`6`,key:`swdkt4`}]]};t.node;var n=e(t);export{t as __iconData,n as default};
