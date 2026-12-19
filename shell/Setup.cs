@@ -7,6 +7,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Reflection;
 using System.Text;
@@ -127,26 +128,47 @@ namespace FoliaLiteSetup
             return Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "payload");
         }
 
+        // 单文件安装包：payload.zip 用 csc /resource 嵌进 Setup.exe，安装时在内存里解压。
+        internal const string EmbeddedPayloadName = "FoliaLite.Payload.zip";
+
         internal static bool Install(string targetDir, Action<int, string> progress)
         {
-            var payload = PayloadDir();
-            if (!Directory.Exists(payload))
-            {
-                MessageBox.Show("找不到 payload 目录：\n" + payload, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
-            }
             Directory.CreateDirectory(targetDir);
-            var files = Directory.GetFiles(payload, "*", SearchOption.AllDirectories);
-            var total = Math.Max(1, files.Length);
-            var index = 0;
-            foreach (var file in files)
+            var files = 0;
+            using (var embedded = Assembly.GetExecutingAssembly().GetManifestResourceStream(EmbeddedPayloadName))
             {
-                var relative = file.Substring(payload.Length).TrimStart('\\');
-                var destination = Path.Combine(targetDir, relative);
-                Directory.CreateDirectory(Path.GetDirectoryName(destination));
-                File.Copy(file, destination, true);
-                index += 1;
-                if (progress != null) progress((int)(index * 100L / total), relative);
+                if (embedded != null)
+                {
+                    try { files = ExtractEmbeddedPayload(embedded, targetDir, progress); }
+                    catch (Exception error)
+                    {
+                        Log("payload extract failed: " + error);
+                        MessageBox.Show("安装包解压失败：\n" + error.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
+                }
+                else
+                {
+                    var payload = PayloadDir();
+                    if (!Directory.Exists(payload))
+                    {
+                        MessageBox.Show("找不到 payload 目录：\n" + payload, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
+                    var legacyFiles = Directory.GetFiles(payload, "*", SearchOption.AllDirectories);
+                    var total = Math.Max(1, legacyFiles.Length);
+                    var index = 0;
+                    foreach (var file in legacyFiles)
+                    {
+                        var relative = file.Substring(payload.Length).TrimStart('\\');
+                        var destination = Path.Combine(targetDir, relative);
+                        Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                        File.Copy(file, destination, true);
+                        index += 1;
+                        if (progress != null) progress((int)(index * 100L / total), relative);
+                    }
+                    files = legacyFiles.Length;
+                }
             }
 
             var setupExe = Assembly.GetExecutingAssembly().Location;
@@ -154,7 +176,7 @@ namespace FoliaLiteSetup
             try { File.Copy(setupExe, uninstaller, true); } catch { }
 
             // 快捷方式和卸载项属于“锦上添花”：任何一步被系统策略挡住都不应该让安装失败。
-            Log("install start: " + targetDir + " files=" + files.Length);
+            Log("install start: " + targetDir + " files=" + files);
             Log("desktop=" + Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
             try
             {
@@ -192,6 +214,39 @@ namespace FoliaLiteSetup
             catch (Exception error) { Log("registry failed: " + error); }
 
             return true;
+        }
+
+        private static int ExtractEmbeddedPayload(Stream stream, string targetDir, Action<int, string> progress)
+        {
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, true))
+            {
+                var root = Path.GetFullPath(targetDir);
+                var rootPrefix = root.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ? root : root + Path.DirectorySeparatorChar;
+                var total = 0;
+                foreach (var entry in archive.Entries)
+                {
+                    if (!string.IsNullOrEmpty(entry.Name)) total += 1;
+                }
+                total = Math.Max(1, total);
+                var index = 0;
+                foreach (var entry in archive.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+                    var relative = entry.FullName.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+                    var destination = Path.GetFullPath(Path.Combine(root, relative));
+                    if (!destination.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("安装包内包含非法路径：" + entry.FullName);
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                    using (var input = entry.Open())
+                    using (var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        input.CopyTo(output);
+                    }
+                    index += 1;
+                    if (progress != null) progress((int)(index * 100L / total), relative);
+                }
+                return total;
+            }
         }
 
         internal static void Log(string message)

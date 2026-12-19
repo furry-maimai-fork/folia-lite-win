@@ -4,9 +4,9 @@
 
 ## 下载与安装
 
-- 下载 `Folia-Lite-Win-Setup-v0.0.1.zip`，解压后双击 `Setup.exe`。
+- 下载 `Folia-Lite-Win-Setup-v0.0.1.exe`，双击运行即可（单文件安装包，无需解压）。
 - 默认装到 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限；首次运行需要 WebView2 运行时（安装向导可引导安装）。
-- ZIP SHA-256：`0fc8a8b891510e67711c945fd3455b6658409b84f8d3141bd87007ffa1dfc767`
+- 安装包 SHA-256：`ff912f1677f6bd365f94303535947539fbffc506383702219775eb76626c66d8`
 
 ## 本次内容
 
@@ -15,6 +15,7 @@
 - **桌面集成**：托盘、妙控窗、壁纸模式（WorkerW）、窗口置顶、主窗口点击穿透（锁定自动置顶）。
 - **内置 PlayerCap v4.0.11**：hook 优先歌词（逐字/翻译/音译，2.5 秒后网络兜底）、`/audio-ws` 频谱；退出后默认保留服务，下次启动快速重连。
 - **汽水音乐控制**：播放/暂停、上一首/下一首、拖动进度走汽水自己的 inspector；不再出现拖动后回到第 1 秒。
+- **单文件安装包**：Setup 安装向导与完整 payload 打进一个 exe，无需 zip 解压。
 - **安卓版图标**：应用 exe / 安装器 / 托盘 / favicon 统一使用手机版 Folia-Lite 的启动图标。
 - **更新检查**：默认读取 `https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`；关于页仓库地址指向本仓库。
 

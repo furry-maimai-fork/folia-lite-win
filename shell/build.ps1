@@ -16,13 +16,19 @@ if (!(Test-Path -LiteralPath (Join-Path $pkgRoot 'lib\net462\Microsoft.Web.WebVi
 }
 $pkg = Join-Path $pkgRoot 'lib\net462'
 $native = Join-Path $pkgRoot 'build\native\x64'
-$out = Join-Path $root 'dist\Folia-Lite'
-$setupOut = Join-Path $root 'dist\Folia-Lite-Setup'
+$distDir = Join-Path $root 'dist'
+$out = Join-Path $distDir 'Folia-Lite'
+$setupOut = Join-Path $distDir 'Folia-Lite-Setup'
 
+New-Item -ItemType Directory -Force $distDir | Out-Null
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 if (Test-Path $setupOut) { Remove-Item $setupOut -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
 New-Item -ItemType Directory -Force $setupOut | Out-Null
+# Remove legacy split-package files from earlier builds.
+Get-ChildItem -LiteralPath $distDir -Filter 'Folia-Lite-Win-Setup-v*.exe*' -ErrorAction SilentlyContinue | Remove-Item -Force
+$legacyZip = Join-Path $distDir 'Folia-Lite-Setup.zip'
+if (Test-Path -LiteralPath $legacyZip) { Remove-Item -LiteralPath $legacyZip -Force }
 
 $sources = Get-ChildItem -Path (Join-Path $root 'shell\native') -Filter '*.cs' | ForEach-Object { $_.FullName }
 $sources += (Join-Path $root 'shell\Program.cs')
@@ -42,14 +48,6 @@ $cscArgs = @('/nologo', '/target:winexe', '/platform:x64', '/langversion:latest'
 & $csc @cscArgs
 if ($LASTEXITCODE -ne 0) { throw ('shell csc failed: ' + $LASTEXITCODE) }
 
-$setupArgs = @('/nologo', '/target:winexe', '/platform:x64', '/langversion:latest', '/optimize+', '/codepage:65001',
-    ('/win32icon:' + (Join-Path $root 'shell\app.ico')),
-    ('/out:' + (Join-Path $setupOut 'Setup.exe')),
-    '/r:System.dll', '/r:System.Core.dll', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll',
-    (Join-Path $root 'shell\Setup.cs'))
-& $csc @setupArgs
-if ($LASTEXITCODE -ne 0) { throw ('setup csc failed: ' + $LASTEXITCODE) }
-
 Copy-Item (Join-Path $pkg 'Microsoft.Web.WebView2.Core.dll') $out -Force
 Copy-Item (Join-Path $pkg 'Microsoft.Web.WebView2.WinForms.dll') $out -Force
 Copy-Item (Join-Path $native 'WebView2Loader.dll') $out -Force
@@ -64,17 +62,32 @@ if (Test-Path (Join-Path $out 'ps')) { Remove-Item (Join-Path $out 'ps') -Recurs
 Copy-Item (Join-Path $root 'server\ps') (Join-Path $out 'ps') -Recurse -Force
 if (Test-Path (Join-Path $out 'runtime')) { Remove-Item (Join-Path $out 'runtime') -Recurse -Force }
 
-$payload = Join-Path $setupOut 'payload'
-if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
-Copy-Item $out $payload -Recurse -Force
-
 $appSize = [math]::Round(((Get-ChildItem -Recurse -File $out | Measure-Object Length -Sum).Sum / 1MB), 1)
 'built: native app ' + $appSize + ' MB'
 
-# Setup zip: Setup.exe at archive root with payload beside it (same layout as the old package).
-$archivePath = Join-Path (Join-Path $root 'dist') 'Folia-Lite-Setup.zip'
-Write-Output ('archive=' + $archivePath)
-if (Test-Path -LiteralPath $archivePath) { Remove-Item -LiteralPath $archivePath -Force }
-Compress-Archive -Path (Join-Path $setupOut '*') -DestinationPath $archivePath -CompressionLevel Optimal
-$zipSize = [math]::Round((Get-Item -LiteralPath $archivePath).Length / 1MB, 1)
-'packaged: setup zip ' + $zipSize + ' MB'
+# Single-file installer: zip the payload, then embed it as a resource in Setup.exe.
+$payloadZip = Join-Path $setupOut 'payload.zip'
+if (Test-Path $payloadZip) { Remove-Item $payloadZip -Force }
+Compress-Archive -Path (Join-Path $out '*') -DestinationPath $payloadZip -CompressionLevel Optimal
+
+$versionMatch = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'shell\Setup.cs') -Raw -Encoding UTF8), 'Version\s*=\s*"([0-9]+(?:\.[0-9]+)+)"')
+$version = if ($versionMatch.Success) { $versionMatch.Groups[1].Value } else { '0.0.0' }
+$installerPath = Join-Path $distDir ('Folia-Lite-Win-Setup-v' + $version + '.exe')
+
+$setupArgs = @('/nologo', '/target:winexe', '/platform:x64', '/langversion:latest', '/optimize+', '/codepage:65001',
+    ('/win32icon:' + (Join-Path $root 'shell\app.ico')),
+    ('/out:' + $installerPath),
+    ('/resource:' + $payloadZip + ',FoliaLite.Payload.zip'),
+    '/r:System.dll', '/r:System.Core.dll', '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll',
+    '/r:System.IO.Compression.dll',
+    (Join-Path $root 'shell\Setup.cs'))
+& $csc @setupArgs
+if ($LASTEXITCODE -ne 0) { throw ('setup csc failed: ' + $LASTEXITCODE) }
+
+$installerSize = [math]::Round((Get-Item -LiteralPath $installerPath).Length / 1MB, 1)
+Write-Output ('installer=' + $installerPath)
+'packaged: single-file installer ' + $installerSize + ' MB'
+$hash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToLower()
+$name = [IO.Path]::GetFileName($installerPath)
+Set-Content -LiteralPath ($installerPath + '.sha256') -Value ($hash + '  ' + $name) -Encoding ASCII
+if (Test-Path $setupOut) { Remove-Item $setupOut -Recurse -Force }

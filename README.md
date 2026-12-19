@@ -11,8 +11,8 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.zip` 并解压（SHA-256：`0fc8a8b891510e67711c945fd3455b6658409b84f8d3141bd87007ffa1dfc767`）。
-2. 双击 `Setup.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.exe` （单文件安装包，SHA-256：`ff912f1677f6bd365f94303535947539fbffc506383702219775eb76626c66d8`）。
+2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.1.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
@@ -117,7 +117,7 @@ Windows 版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 
 shell/Program.cs         窗口、WebView2、虚拟主机、资源拦截、回调
 shell/Setup.cs           安装向导 / 卸载器
 shell/shim.js            把宿主对象包装成 window.FoliaNative（与安卓同名同签名）
-shell/build.ps1          编译外壳、拷贝资源、生成 Setup zip
+shell/build.ps1          编译外壳、拷贝资源、生成单文件安装包 exe
 shell/native/
   NativeBridge.cs        [ComVisible] 的桥：state/lyric/control/... 全部方法
   Media.cs               SMTC 轮询、进度外推、封面
@@ -176,7 +176,7 @@ Android 用 `addJavascriptInterface(NativeBridge, "FoliaNative")` 提供**同步
 powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 ```
 
-构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\`、`dist\Folia-Lite-Setup\` 与 `dist\Folia-Lite-Setup.zip`。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
+构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.1.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
 
 调试：`Folia-Lite.exe --selftest` 会把歌词源自检结果写到程序目录的 `selftest.log`；`--data <目录>` 可以换数据目录（便携模式）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` 可开 WebView2 远程调试。
 
