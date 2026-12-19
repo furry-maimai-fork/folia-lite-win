@@ -44,7 +44,7 @@ namespace FoliaLite.Native
             Media = media ?? throw new ArgumentNullException("media");
             Lyrics = lyrics ?? throw new ArgumentNullException("lyrics");
             logSink = log;
-            Version = string.IsNullOrEmpty(version) ? "0.0.1" : version;
+            Version = string.IsNullOrEmpty(version) ? "0.0.2" : version;
             Options = options ?? new LanOptions();
             host = new LanHost(this);
             link = new LanLink(this);

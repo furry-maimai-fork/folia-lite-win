@@ -1,6 +1,6 @@
 # Folia-Lite · Windows 版（原生）
 
-> **Windows 版 0.0.1**（基于 Folia-Lite 2.3.5）
+> **Windows 版 0.0.2**（基于 Folia-Lite 2.3.5）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
 Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.5 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
@@ -11,8 +11,8 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.exe` （单文件安装包，SHA-256：`547d12ade715f25fd177f4778d86f9bc126453d692251c42735635ae7947b8e9`）。
-2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.1.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.2.exe`（单文件安装包，SHA-256：`d44aa50344a9fc7fadec2e61c58cecf74cb44fdd27566db5023aee3b68c3a076`）。
+2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.2.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
@@ -24,7 +24,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 支持的音乐平台
 
-Windows 版 0.0.1 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
+Windows 版 0.0.2 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
@@ -177,7 +177,7 @@ Android 用 `addJavascriptInterface(NativeBridge, "FoliaNative")` 提供**同步
 powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 ```
 
-构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.1.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
+构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.2.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
 
 调试：`Folia-Lite.exe --selftest` 会把歌词源自检结果写到程序目录的 `selftest.log`；`--data <目录>` 可以换数据目录（便携模式）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` 可开 WebView2 远程调试。
 
