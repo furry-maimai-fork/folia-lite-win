@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+        />
+        <title>Folia-Lite</title>
+        <style>html,body,#root{background:#09090b;height:100%;margin:0;overflow:hidden}</style>
+        <script>
+            // Overlay/lock WebViews must be transparent from the very first paint.
+            // Waiting for React's effect leaves a black/white frame visible while
+            // an AI theme or background image is still loading.
+            (function () {
+                const params = new URLSearchParams(location.search);
+                if (params.get('mode') !== 'overlay' && params.get('lock') !== '1') return;
+                const style = document.createElement('style');
+                style.textContent = 'html,body,#root{background:transparent!important}';
+                document.head.appendChild(style);
+            })();
+        </script>
+      <script type="module" crossorigin src="./assets/index-CAEX4-f6.js"></script>
+      <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BLXQ4ufn.js">
+      <link rel="stylesheet" crossorigin href="./assets/style-BKxPCKJJ.css">
+    </head>
+    <body>
+        <div id="root"></div>
+        <script>
+            // GeckoView has no addJavascriptInterface. Its prompt delegate acts as
+            // a synchronous bridge for the existing FoliaNative API.
+            if ((location.protocol === 'resource:' || location.hostname === '127.0.0.1') && !window.FoliaNative) {
+                const callBridge = (method, args) => {
+                    try {
+                        const value = window.prompt('__FOLIA_GECKO__' + JSON.stringify({ method, args }));
+                        if (value === '__FOLIA_TRUE__') return true;
+                        if (value === '__FOLIA_FALSE__') return false;
+                        if (value === '__FOLIA_NULL__') return null;
+                        return value;
+                    } catch (_) {
+                        return null;
+                    }
+                };
+                window.FoliaNative = new Proxy({}, {
+                    get(_target, property) {
+                        if (property === 'then' || property === 'toJSON') return undefined;
+                        return (...args) => callBridge(String(property), args);
+                    },
+                });
+            }
+        </script>
+        <script>
+            // Persist all WebView settings through Kotlin. This runs before the
+            // React bundle, so every existing localStorage call is redirected to
+            // the native store and all WebView surfaces share the same data.
+            (function () {
+                const native = window.FoliaNative;
+                if (!native || typeof native.storageGet !== 'function') return;
+                try {
+                    // One-time migration from the old per-origin localStorage.
+                    const old = window.localStorage;
+                    const data = {};
+                    for (let index = 0; index < old.length; index += 1) {
+                        const key = old.key(index);
+                        if (!key) continue;
+                        data[key] = old.getItem(key) || '';
+                    }
+                    if (Object.keys(data).length) {
+                        try { native.storageImport(JSON.stringify(data)); } catch (_) {}
+                    }
+
+                    const proto = Storage.prototype;
+                    proto.getItem = function (key) {
+                        const value = native.storageGet(String(key));
+                        return value === '' || value == null ? null : String(value);
+                    };
+                    proto.setItem = function (key, value) {
+                        native.storageSet(String(key), String(value));
+                    };
+                    proto.removeItem = function (key) {
+                        native.storageRemove(String(key));
+                    };
+                    proto.clear = function () {
+                        native.storageClear();
+                    };
+                    proto.key = function (index) {
+                        try {
+                            const keys = JSON.parse(native.storageKeys());
+                            return Array.isArray(keys) ? (keys[Number(index)] ?? null) : null;
+                        } catch (_) {
+                            return null;
+                        }
+                    };
+                    try {
+                        Object.defineProperty(proto, 'length', {
+                            configurable: true,
+                            get() {
+                                try {
+                                    const keys = JSON.parse(native.storageKeys());
+                                    return Array.isArray(keys) ? keys.length : 0;
+                                } catch (_) {
+                                    return 0;
+                                }
+                            },
+                        });
+                    } catch (_) {}
+                } catch (_) {}
+            })();
+        </script>
+    </body>
+</html>

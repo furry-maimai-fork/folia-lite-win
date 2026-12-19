@@ -1,0 +1,1015 @@
+diff --git a/web/src/app/LiteApp.tsx b/web/src/app/LiteApp.tsx
+index 9327de1..536eebf 100644
+--- a/web/src/app/LiteApp.tsx
++++ b/web/src/app/LiteApp.tsx
+@@ -36,6 +36,7 @@ import LiteRemotePage from '../pages/LiteRemotePage';
+ import LiteThemeEditorHost from '../panel/LiteThemeEditorHost';
+ import LitePlayerPage from '../pages/LitePlayerPage';
+ import LiteLyricMatch from '../panel/LiteLyricMatch';
++import LiteWindowChrome from './LiteWindowChrome';
+ 
+ // src/app/LiteApp.tsx
+ // 精简版的整页外壳：只有原版的两页——电台墙（lattice）和播放页（player）。
+@@ -44,6 +45,7 @@ import LiteLyricMatch from '../panel/LiteLyricMatch';
+ const LOCK_MODE = new URLSearchParams(window.location.search).get('lock') === '1';
+ const REMOTE_MODE = new URLSearchParams(window.location.search).get('page') === 'remote';
+ const MATCH_ONLY = new URLSearchParams(window.location.search).get('match') === '1';
++const IS_MAIN_WINDOW = !LOCK_MODE && !REMOTE_MODE && !MATCH_ONLY;
+ 
+ 
+ export default function LiteApp() {
+@@ -51,6 +53,13 @@ export default function LiteApp() {
+     // 它的「自定义表情包」守卫要求 storedCappellaEmojiPack 已由原生资产填上占位。
+     useLiteAssets();
+     const model = useLiteModel();
++    // 上游「播放页透明背景」：只作用于主窗口，不是另开的悬浮窗。真实透明由外壳的
++    // WebView2 透明底 + 分层窗口色键完成，这里只负责把文档和 App 底色清掉。
++    const transparentBackground = IS_MAIN_WINDOW && Boolean(model.state.transparentPlayerBackground);
++    useEffect(() => {
++        document.documentElement.classList.toggle('lite-transparent-window', transparentBackground);
++        return () => document.documentElement.classList.remove('lite-transparent-window');
++    }, [transparentBackground]);
+     // lt() 是普通函数，不订阅 i18n；语言一变就整棵树重画一次，所有扫出来的文案也跟着换。
+     const { i18n } = useTranslation();
+     const [, forceLanguageRender] = useState(0);
+@@ -199,8 +208,8 @@ export default function LiteApp() {
+     // 联动副作用（智能动感 / 频谱源 / 预览时钟）收拢在 useLiteFx，每块显示歌词的 App 都要接。
+     useLiteFx(model);
+ 
+-    // 没有接到任何正在播放的音乐时，顶部挂提示卡：10 秒倒计时后自动唤起播放器；点取消只停止自动拉起、
+-    // 之后不再倒计时，提示卡不能关掉，必须留到读到一首歌为止。
++    // 没有接到任何正在播放的音乐时，顶部一直挂「去放首歌」提示卡：没有按钮、没有倒计时，
++    // 不自动拉起播放器，读到一首歌后收起；提示卡不能关掉，留到有歌为止。
+     const hasTrack = Boolean(model.song);
+     // SuperLyric / Lyricon 接收模式自己带曲目和播放进度，不再需要通知使用权去读 MediaSession。
+     const apiReceiveMode = Boolean(model.state.lyricApiEnabled)
+@@ -210,13 +219,8 @@ export default function LiteApp() {
+     const apiProvidesSongInfo = apiReceiveMode
+         && (model.state.lyricApiMode === 'recv_superlyric' || model.state.lyricApiMode === 'recv_lyricon');
+     const permissionBlocked = !model.state.notificationAccess && !apiProvidesSongInfo;
+-    useLiteNoTrackBanner(
+-        hasTrack,
+-        model.playerState === 'PLAYING',
+-        Boolean(model.state.autoWakeOnStart),
+-        Boolean(model.state.notificationAccess),
+-        apiReceiveMode,
+-    );
++    // 通知使用权还没给时整页由权限页挡住，不显示提示卡。
++    useLiteNoTrackBanner(hasTrack, !permissionBlocked);
+     // 歌词过滤规则推给原生：所有界面共用原生过滤后的那一份。
+     useLiteLyricFilterSync();
+ 
+@@ -266,12 +270,13 @@ export default function LiteApp() {
+             className={`lite-app fixed inset-0 overflow-hidden font-sans${LOCK_MODE ? ' lite-lock-app' : ''}`}
+             style={{
+                 ...themeStyle,
+-                backgroundColor: 'var(--bg-color)',
++                backgroundColor: transparentBackground ? 'transparent' : 'var(--bg-color)',
+                 color: 'var(--text-primary)',
+             }}
+             onPointerDownCapture={blockSlotLongPress}
+             onContextMenuCapture={blockSlotContextMenu}
+         >
++            {!LOCK_MODE && <LiteWindowChrome />}
+             {permissionBlocked ? (
+                 <LitePermissionGate
+                     theme={model.theme}
+diff --git a/web/src/app/LiteStatusToast.tsx b/web/src/app/LiteStatusToast.tsx
+index 685f0e8..5020a4d 100644
+--- a/web/src/app/LiteStatusToast.tsx
++++ b/web/src/app/LiteStatusToast.tsx
+@@ -32,8 +32,8 @@ export default function LiteStatusToast() {
+     const toastKey = message.activityId !== undefined
+         ? `activity:${message.activityId}`
+         : `${message.type}:${message.text}:${message.nonce ?? 0}`;
+-    // 没歌/唤起/等授权的提示必须一直留着：去掉右上角的关闭按钮；
+-    // 取消按钮本身也不关闭（见 useLiteNoTrackBanner），有歌后由 hook 收起。
++    // 没歌提示必须一直留到有歌为止：去掉右上角的关闭按钮；
++    // 有歌后由 useLiteNoTrackBanner 收起。
+     const stickyNoTrack = message.channel === 'playback-load';
+ 
+     return createPortal(
+diff --git a/web/src/app/LiteWindowChrome.tsx b/web/src/app/LiteWindowChrome.tsx
+new file mode 100644
+index 0000000..aff6462
+--- /dev/null
++++ b/web/src/app/LiteWindowChrome.tsx
+@@ -0,0 +1,182 @@
++import React, { useEffect, useRef, useState } from 'react';
++import { useTranslation } from 'react-i18next';
++import { Copy, Lock, LockOpen, Maximize, Minimize, Minus, Radio, Square, X } from 'lucide-react';
++
++// src/app/LiteWindowChrome.tsx
++// Windows 外壳的主窗口没有系统标题栏；这里照上游 Folia 的 AppShell / WindowControls 自绘顶栏：
++// 妙控窗、全屏、最小化、最大化、关闭，以及点击穿透锁定。视觉 class 与图标沿用上游组件；
++// 窗口拖动/状态/点击穿透交给 FoliaNative 的窗口控制方法（WebView2 里没有 Electron 的 app-region）。
++
++type ChromeState = {
++    maximized: boolean;
++    fullscreen: boolean;
++    clickThrough: boolean;
++    hotspot: boolean;
++};
++
++const INITIAL: ChromeState = { maximized: false, fullscreen: false, clickThrough: false, hotspot: false };
++const REVEAL_HEIGHT = 56;
++const LOCK_RIGHT = 224; // 5 个 44px 窗口按钮 + 4px 间隙，和上游一致
++
++const native = () => (window as unknown as { FoliaNative?: Record<string, (...args: unknown[]) => unknown> }).FoliaNative;
++function invoke(name: string, ...args: unknown[]) {
++    try { native()?.[name]?.(...args); } catch (_) { /* native bridge may be missing in dev preview */ }
++}
++
++export default function LiteWindowChrome() {
++    const { t } = useTranslation();
++    const [chrome, setChrome] = useState<ChromeState>(INITIAL);
++    const [revealed, setRevealed] = useState(false);
++    const chromeRef = useRef(chrome);
++    chromeRef.current = chrome;
++
++    useEffect(() => {
++        let alive = true;
++        const read = () => {
++            try {
++                const raw = native()?.windowChromeState?.();
++                if (typeof raw !== 'string' || !raw) return;
++                const next = JSON.parse(raw) as Partial<ChromeState>;
++                const value: ChromeState = {
++                    maximized: Boolean(next.maximized), fullscreen: Boolean(next.fullscreen),
++                    clickThrough: Boolean(next.clickThrough), hotspot: Boolean(next.hotspot),
++                };
++                const prev = chromeRef.current;
++                if (alive && (prev.maximized !== value.maximized || prev.fullscreen !== value.fullscreen
++                    || prev.clickThrough !== value.clickThrough || prev.hotspot !== value.hotspot)) {
++                    chromeRef.current = value;
++                    setChrome(value);
++                }
++            } catch (_) { }
++        };
++        read();
++        const timer = window.setInterval(read, 200);
++        window.addEventListener('resize', read);
++        window.addEventListener('focus', read);
++        return () => { alive = false; window.clearInterval(timer); window.removeEventListener('resize', read); window.removeEventListener('focus', read); };
++    }, []);
++
++    useEffect(() => {
++        const onMove = (event: PointerEvent) => {
++            const next = event.clientY <= REVEAL_HEIGHT;
++            setRevealed(current => current === next ? current : next);
++        };
++        const hide = () => setRevealed(false);
++        window.addEventListener('pointermove', onMove, { passive: true });
++        document.documentElement.addEventListener('mouseleave', hide);
++        window.addEventListener('blur', hide);
++        return () => { window.removeEventListener('pointermove', onMove); document.documentElement.removeEventListener('mouseleave', hide); window.removeEventListener('blur', hide); };
++    }, []);
++
++    const onDragPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
++        if (event.button !== 0) return;
++        if (event.detail === 2) { invoke('toggleMaximizeWindow'); return; }
++        invoke('beginWindowDrag');
++    };
++
++    const visible = revealed && !chrome.clickThrough;
++    // 上游 WindowControls 的样式（Windows / 非 daylight 分支）。
++    const buttonBaseClass = "relative flex items-center justify-center w-11 h-full transition-all duration-200 before:pointer-events-none before:absolute before:inset-x-1 before:rounded-lg before:transition-colors before:duration-200 before:content-[''] [&_svg]:relative before:top-0.5 before:bottom-0.5";
++    const shownClass = 'pointer-events-auto opacity-85 translate-y-0 hover:opacity-100 hover:before:bg-white/10';
++    const hiddenClass = 'pointer-events-none opacity-0 -translate-y-1';
++    const btnClass = `${buttonBaseClass} ${visible ? shownClass : hiddenClass}`;
++    const closeBtnClass = `${buttonBaseClass} ${visible ? 'pointer-events-auto opacity-85 translate-y-0 hover:opacity-100 hover:before:bg-red-500 hover:text-white' : hiddenClass}`;
++
++    const lockBase = 'flex h-7 w-7 items-center justify-center rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-200';
++    const normalLockClass = `${lockBase} ${visible ? 'pointer-events-auto opacity-100 translate-y-0' : 'pointer-events-none opacity-0 -translate-y-1'} border-white/15 bg-transparent text-white/75 hover:bg-black/20 hover:text-white`;
++    const amberLockClass = `${lockBase} border-amber-300/35 bg-black/55 text-amber-100 hover:bg-black/70`;
++
++    return (
++        <div className="pointer-events-none absolute top-0 left-0 right-0 z-[9999] h-8">
++            <div
++                className="absolute inset-0 pointer-events-auto"
++                onPointerDown={onDragPointerDown}
++                onDoubleClick={() => invoke('toggleMaximizeWindow')}
++            />
++            {!chrome.clickThrough && (
++                <div
++                    className={`absolute top-0 z-20 h-full flex items-center ${visible ? 'pointer-events-auto' : 'pointer-events-none'}`}
++                    style={{ right: LOCK_RIGHT }}
++                >
++                    <button
++                        type="button"
++                        aria-label={t('remote.enableClickThrough', '点击穿透')}
++                        title={t('remote.enableClickThrough', '点击穿透')}
++                        onClick={() => invoke('setMainWindowClickThrough', true)}
++                        className={normalLockClass}
++                        tabIndex={visible ? 0 : -1}
++                    >
++                        <LockOpen size={14} />
++                    </button>
++                </div>
++            )}
++            {chrome.clickThrough && chrome.hotspot && (
++                <div className="pointer-events-auto absolute top-0 z-20 h-full flex items-center" style={{ right: LOCK_RIGHT }}>
++                    <button
++                        type="button"
++                        aria-label={t('remote.disableClickThrough', '关闭点击穿透')}
++                        title={t('remote.disableClickThrough', '关闭点击穿透')}
++                        onClick={() => invoke('setMainWindowClickThrough', false)}
++                        className={amberLockClass}
++                    >
++                        <Lock size={14} />
++                    </button>
++                </div>
++            )}
++            <div className="pointer-events-none absolute right-0 top-0 z-10 h-full">
++                <div className="flex h-full text-[var(--text-primary)]" style={{ pointerEvents: 'none' }}>
++                    <button
++                        type="button"
++                        title={t('ui.remoteControl', '妙控窗')}
++                        aria-label={t('ui.remoteControl', '妙控窗')}
++                        tabIndex={visible ? 0 : -1}
++                        onClick={() => invoke('openRemoteControl')}
++                        className={`${btnClass} ${visible ? 'pointer-events-auto' : ''}`}
++                    >
++                        <Radio size={15} />
++                    </button>
++                    <button
++                        type="button"
++                        title={t(chrome.fullscreen ? 'ui.exitFullscreen' : 'ui.enterFullscreen', chrome.fullscreen ? '退出全屏' : '进入全屏')}
++                        aria-label={t(chrome.fullscreen ? 'ui.exitFullscreen' : 'ui.enterFullscreen', chrome.fullscreen ? '退出全屏' : '进入全屏')}
++                        tabIndex={visible ? 0 : -1}
++                        onClick={() => invoke('toggleFullscreenWindow')}
++                        className={`${btnClass} ${visible ? 'pointer-events-auto' : ''}`}
++                    >
++                        {chrome.fullscreen ? <Minimize size={13} /> : <Maximize size={13} />}
++                    </button>
++                    <button
++                        type="button"
++                        title={t('ui.minimizeWindow', '最小化')}
++                        aria-label={t('ui.minimizeWindow', '最小化')}
++                        tabIndex={visible ? 0 : -1}
++                        onClick={() => invoke('minimizeWindow')}
++                        className={`${btnClass} ${visible ? 'pointer-events-auto' : ''}`}
++                    >
++                        <Minus size={16} />
++                    </button>
++                    <button
++                        type="button"
++                        title={t(chrome.maximized ? 'ui.restoreWindow' : 'ui.maximizeWindow', chrome.maximized ? '还原窗口' : '最大化')}
++                        aria-label={t(chrome.maximized ? 'ui.restoreWindow' : 'ui.maximizeWindow', chrome.maximized ? '还原窗口' : '最大化')}
++                        tabIndex={visible ? 0 : -1}
++                        onClick={() => invoke('toggleMaximizeWindow')}
++                        className={`${btnClass} ${visible ? 'pointer-events-auto' : ''}`}
++                    >
++                        {chrome.maximized ? <Copy size={13} /> : <Square size={13} />}
++                    </button>
++                    <button
++                        type="button"
++                        title={t('ui.closeWindow', '关闭')}
++                        aria-label={t('ui.closeWindow', '关闭')}
++                        tabIndex={visible ? 0 : -1}
++                        onClick={() => invoke('closeWindow')}
++                        className={`${closeBtnClass} ${visible ? 'pointer-events-auto' : ''}`}
++                    >
++                        <X size={16} />
++                    </button>
++                </div>
++            </div>
++        </div>
++    );
++}
+diff --git a/web/src/app/useLiteModel.ts b/web/src/app/useLiteModel.ts
+index c076564..fd7962e 100644
+--- a/web/src/app/useLiteModel.ts
++++ b/web/src/app/useLiteModel.ts
+@@ -229,6 +229,7 @@ const sameState = (a: StateData, b: StateData): boolean => {
+         && a.batteryOptimizationIgnored === b.batteryOptimizationIgnored
+         && a.lyricApiEnabled === b.lyricApiEnabled
+         && a.lyricApiMode === b.lyricApiMode
++        && a.transparentPlayerBackground === b.transparentPlayerBackground
+         && a.overlayEnabled === b.overlayEnabled
+         && a.overlayAllApps === b.overlayAllApps
+         && a.overlayOpacity === b.overlayOpacity
+diff --git a/web/src/app/useLiteNoTrackBanner.ts b/web/src/app/useLiteNoTrackBanner.ts
+index 8ceca50..817f0d3 100644
+--- a/web/src/app/useLiteNoTrackBanner.ts
++++ b/web/src/app/useLiteNoTrackBanner.ts
+@@ -1,246 +1,30 @@
+-import { useEffect, useRef } from 'react';
+-import {
+-    beginStatusLoading,
+-    completeStatusLoading,
+-    failStatusLoading,
+-    setStatusMessage,
+-    type StatusMessage,
+-} from '@/stores/useStatusMessageStore';
++import { useEffect } from 'react';
++import { useTranslation } from 'react-i18next';
++import { dismissStatusChannel, updateStatusChannel, type StatusMessage } from '@/stores/useStatusMessageStore';
+ import { lt } from '../i18n/liteT';
+-import { bringToFront, openPermission, resumeSystemPlayback } from '../bridge';
+ 
+ // src/app/useLiteNoTrackBanner.ts
+-// 没接上系统媒体会话时，用原版那张「当前不能播放」的提示卡：标题 + 倒计时 + 「取消」「唤起操作」
+-// 两颗按钮。倒计时交给 StatusToast 自己的按钮进度条（countdown.totalMs），10 秒到点自动唤起。
+-// 点「取消」：停掉自动唤起，换一张没有倒计时的卡（只剩「唤起操作」+「取消」），之后不会自动再倒计时；
+-// 这张卡不能关掉：取消不再关闭，右上角关闭按钮由 LiteStatusToast 隐藏，一直留到真正读到一首歌为止。
+-// 开了「进入后自动拉起播放」时不显示倒计时卡，直接进加载中的「正在尝试唤起…」；失败后回到可手动唤起的卡。
+-// 真正开始播放（不能只是读到一首暂停的歌）才把界面拉回前台；等待期间原生侧会一直点播放。
++// 没接上系统媒体会话时，顶部一直挂一张「去放首歌」的提示卡：没有按钮、没有倒计时，
++// 不自动拉起任何播放器，也不把窗口拉回前台；读到一首歌（hasTrack）后收起。
++// 通知使用权还没给时整页由权限页挡住（enabled 为 false），不显示这张卡。
++// 卡不能关掉：右上角关闭按钮由 LiteStatusToast 的 channel 隐藏，留到有歌为止。
+ 
+-/** 多久没人管就自动唤起。 */
+-const AUTO_WAKE_MS = 10000;
+-/** 唤起后等这么久还没开始播放就算失败（原生重试 30 秒，这里多留 2 秒拿到最后一帧）。 */
+-const WAKE_TIMEOUT_MS = 32000;
+ /** 共用浮层通道。 */
+ const CHANNEL = 'playback-load' as const;
+ 
+-const TEXT = {
+-    idle: () => lt('noTrack.idle', '去后台放首歌吧'),
+-    autoWake: () => lt('noTrack.autoWake', '10 秒后自动唤起'),
+-    wake: () => lt('noTrack.wake', '唤起播放'),
+-    cancel: () => lt('noTrack.cancel', '取消'),
+-    waking: () => lt('noTrack.waking', '正在唤起系统播放器…'),
+-    trying: () => lt('noTrack.trying', '正在试着唤起…'),
+-    ready: () => lt('noTrack.ready', '已唤起播放'),
+-    manual: () => lt('noTrack.manual', '请手动唤起'),
+-};
+-
+-export function useLiteNoTrackBanner(hasTrack: boolean, isPlaying: boolean, autoWakeOnStart = false, notificationAccess = true, apiReceiveMode = false): void {
+-    const autoTimerRef = useRef(0);
+-    const wakeTimerRef = useRef(0);
+-    const loadingRef = useRef<StatusMessage | null>(null);
+-    const cardRef = useRef<StatusMessage | null>(null);
+-    const wakingRef = useRef(false);
+-    const wakeRef = useRef<() => void>(() => {});
+-    const accessRef = useRef(notificationAccess);
+-    accessRef.current = notificationAccess;
+-    const hasTrackRef = useRef(hasTrack);
+-    hasTrackRef.current = hasTrack;
+-    // 「进入后自动拉起播放」是每次进入只做一次的启动动作。成功唤起 / 进入时已经有歌，
+-    // 都算这次机会已经用掉；之后划掉播放器不能再从后台自动拉起，只能手动点唤起。
+-    const autoWakeConsumedRef = useRef(false);
+-
+-    const clearTimers = () => {
+-        window.clearTimeout(autoTimerRef.current);
+-        window.clearTimeout(wakeTimerRef.current);
+-        autoTimerRef.current = 0;
+-        wakeTimerRef.current = 0;
+-    };
+-
+-    /** 画提示卡：倒计时（进度由按钮自己走）+ 取消 + 唤起操作；到点自动唤起。 */
+-    const showPrompt = () => {
+-        clearTimers();
+-        wakingRef.current = false;
+-        loadingRef.current = null;
+-        const card: StatusMessage = {
+-            type: 'info',
+-            text: TEXT.idle(),
+-            persistent: true,
+-            channel: CHANNEL,
+-            nonce: Date.now(),
+-            actionLabel: TEXT.wake(),
+-            cancelLabel: TEXT.cancel(),
+-            countdown: { text: TEXT.autoWake(), seconds: Math.round(AUTO_WAKE_MS / 1000), totalMs: AUTO_WAKE_MS },
+-            onAction: () => wakeRef.current(),
+-            onCancel: () => {
+-                // 取消：停掉自动唤起，换一张没有倒计时的卡；之后不再自动倒计时，卡也不能关掉。
+-                window.clearTimeout(autoTimerRef.current);
+-                autoTimerRef.current = 0;
+-                showCancelled();
+-            },
+-        };
+-        cardRef.current = card;
+-        setStatusMessage(card);
+-        autoTimerRef.current = window.setTimeout(() => {
+-            autoTimerRef.current = 0;
+-            wakeRef.current();
+-        }, AUTO_WAKE_MS);
+-    };
+-
+-    /** 取消之后那张卡：没有倒计时/进度，能点「唤起操作」；「取消」不再关闭卡片。 */
+-    const showCancelled = () => {
+-        const card: StatusMessage = {
+-            type: 'info',
+-            text: TEXT.idle(),
+-            persistent: true,
+-            channel: CHANNEL,
+-            nonce: Date.now(),
+-            actionLabel: TEXT.wake(),
+-            cancelLabel: TEXT.cancel(),
+-            onAction: () => wakeRef.current(),
+-            onCancel: () => {
+-                // 已经取消了：只表示不自动拉起；提示继续留到有歌为止，不能再点掉。
+-            },
+-        };
+-        cardRef.current = card;
+-        setStatusMessage(card);
+-    };
+-
+-    const dismissCard = () => {
+-        const card = cardRef.current;
+-        cardRef.current = null;
+-        setStatusMessage(current => (current === card ? null : current));
+-    };
+-
+-    const wake = (loadingText: string = TEXT.waking()) => {
+-        // 没有通知使用权时读不到任何媒体会话，也不该在授权页后面偷偷拉起别的 App；
+-        // 等权限拿到、通知会话能读之后再唤起。
+-        if (!accessRef.current || wakingRef.current) return;
+-        wakingRef.current = true;
+-        clearTimers();
+-        cardRef.current = null;
+-        const loading = beginStatusLoading(loadingText, { channel: CHANNEL });
+-        loadingRef.current = loading;
+-        resumeSystemPlayback();
+-        wakeTimerRef.current = window.setTimeout(() => {
+-            wakingRef.current = false;
+-            loadingRef.current = null;
+-            failStatusLoading(loading, TEXT.manual());
+-            // 唤起失败：提示卡继续留着，不能关掉，直到有歌为止。
+-            if (!hasTrackRef.current) showCancelled();
+-        }, WAKE_TIMEOUT_MS);
+-    };
+-
+-    wakeRef.current = () => wake(TEXT.waking());
+-
+-    // 通知使用权没给：普通模式把唤醒/提示收掉；API 接收模式且还没接到歌时，
+-    // 上面留一张授权卡，点一下直接去系统开权限。授权卡同样不自动消失、不能用取消关掉。
++export function useLiteNoTrackBanner(hasTrack: boolean, enabled = true): void {
++    const { i18n } = useTranslation();
+     useEffect(() => {
+-        if (notificationAccess) return undefined;
+-        clearTimers();
+-        wakingRef.current = false;
+-        loadingRef.current = null;
+-        if (!apiReceiveMode || hasTrack) {
+-            cardRef.current = null;
+-            setStatusMessage(current => (current?.channel === CHANNEL ? null : current));
+-            return undefined;
+-        }
++        if (hasTrack || !enabled) return undefined;
+         const card: StatusMessage = {
+             type: 'info',
+-            text: lt('noTrack.apiNoAccess', '还没等到歌词 API；授权通知使用权后，会自动识别播放器并唤起播放'),
++            text: lt('noTrack.idle', '请使用任意音乐播放器播放音乐'),
+             persistent: true,
+             channel: CHANNEL,
+             nonce: Date.now(),
+-            actionLabel: lt('noTrack.authorize', '去授权'),
+-            cancelLabel: TEXT.cancel(),
+-            onAction: () => openPermission('notification'),
+-            onCancel: () => {
+-                // 取消只表示不自动拉起；授权卡留到拿到权限并读到歌为止。
+-            },
+-        };
+-        cardRef.current = card;
+-        setStatusMessage(card);
+-        return () => {
+-            if (cardRef.current === card) {
+-                cardRef.current = null;
+-                setStatusMessage(current => (current === card ? null : current));
+-            }
+-        };
+-        // eslint-disable-next-line react-hooks/exhaustive-deps
+-    }, [notificationAccess, apiReceiveMode, hasTrack]);
+-
+-    // 没歌、也没在唤起：挂倒计时卡；开了「进入后自动拉起播放」就只在进入时尝试一次，
+-    // 用掉之后只保留不带倒计时的手动唤起卡。
+-    useEffect(() => {
+-        if (!notificationAccess || wakingRef.current) return undefined;
+-        if (autoWakeOnStart) {
+-            if (!autoWakeConsumedRef.current) {
+-                autoWakeConsumedRef.current = true;
+-                // 进入时已经有歌（可能是暂停的）也算这次启动机会用过了；
+-                // 只有刚进入时确实没有歌才自动拉一次。
+-                if (hasTrack) return undefined;
+-                wake(TEXT.trying());
+-            } else if (!hasTrack) {
+-                // 自动唤起已经用掉（或本来就有歌），后面再没歌时只留手动按钮，
+-                // 不重新挂 10 秒倒计时，避免在后台自己再拉起播放器。
+-                showCancelled();
+-            }
+-        } else if (!hasTrack) {
+-            showPrompt();
+-        }
+-        return () => {
+-            window.clearTimeout(autoTimerRef.current);
+-            autoTimerRef.current = 0;
+-            // 唤起中的加载交给「真的开始播放」或超时收尾；普通提示在接上歌后收起。
+-            if (!wakingRef.current) dismissCard();
+         };
++        updateStatusChannel(CHANNEL, () => card);
++        return () => dismissStatusChannel(CHANNEL);
+         // eslint-disable-next-line react-hooks/exhaustive-deps
+-    }, [hasTrack, notificationAccess, autoWakeOnStart]);
+-
+-    // 读到歌还不算成功：必须真的在播放，才拉回前台。只读到暂停的歌时继续等，
+-    // 原生侧会一直点播放；这样不会出现「拉回前台发现没在播→再点一次→音乐 App 又抢前台」。
+-    useEffect(() => {
+-        if (!notificationAccess || !hasTrack || !isPlaying) return undefined;
+-        clearTimers();
+-        const loading = loadingRef.current;
+-        loadingRef.current = null;
+-        if (wakingRef.current) {
+-            wakingRef.current = false;
+-            // 唤起成功：先把界面拉回前台，等它真回到前台再提示「已唤起播放」。
+-            bringToFront();
+-            const announce = () => {
+-                completeStatusLoading(loading, TEXT.ready());
+-                // 打勾卡默认只留 850ms，这里补一条久一点的，别一闪就没了。
+-                window.setTimeout(() => {
+-                    if (document.visibilityState !== 'visible') return;
+-                    setStatusMessage({ type: 'success', text: TEXT.ready(), channel: CHANNEL, durationMs: 2200 });
+-                }, 900);
+-            };
+-            if (document.visibilityState === 'visible') {
+-                announce();
+-            } else {
+-                const onVisible = () => {
+-                    if (document.visibilityState !== 'visible') return;
+-                    document.removeEventListener('visibilitychange', onVisible);
+-                    announce();
+-                };
+-                document.addEventListener('visibilitychange', onVisible);
+-                // 有的设备切回来时 visibilitychange 不一定发，兜底轮询一下。
+-                const poll = window.setInterval(() => {
+-                    if (document.visibilityState !== 'visible') return;
+-                    window.clearInterval(poll);
+-                    document.removeEventListener('visibilitychange', onVisible);
+-                    announce();
+-                }, 300);
+-                window.setTimeout(() => { window.clearInterval(poll); document.removeEventListener('visibilitychange', onVisible); }, 4000);
+-            }
+-            return undefined;
+-        }
+-        if (loading) completeStatusLoading(loading, TEXT.ready());
+-        dismissCard();
+-        return undefined;
+-        // eslint-disable-next-line react-hooks/exhaustive-deps
+-    }, [hasTrack, isPlaying, notificationAccess]);
+-
+-    useEffect(() => () => { clearTimers(); }, []);
++    }, [hasTrack, enabled, i18n.language]);
+ }
+diff --git a/web/src/bridge.ts b/web/src/bridge.ts
+index d9af854..55afeb2 100644
+--- a/web/src/bridge.ts
++++ b/web/src/bridge.ts
+@@ -303,6 +303,7 @@ export type StateData = {
+     overlayEnabled?: boolean;
+     overlayAllApps?: boolean;
+     overlayOpacity?: number;
++    transparentPlayerBackground?: boolean;
+     statusBarLyricsEnabled?: boolean;
+     statusBarLyricsBackgroundOpacity?: number;
+     statusBarLyricsWidth?: number;
+@@ -464,6 +465,7 @@ type NativeBridge = {
+     videoAsset?: () => string;
+     clearVideoAsset?: () => void;
+     setOverlay?: (enabled: boolean, allApps: boolean, opacity: number) => boolean;
++    setTransparentBackground?: (enabled: boolean) => void;
+     setOverlayOpacity?: (opacity: number) => void;
+     setStatusBarLyricsEnabled?: (enabled: boolean) => boolean;
+     setStatusBarLyricsOptions?: (json: string) => void;
+@@ -628,6 +630,7 @@ const demoState: StateData = {
+     overlayEnabled: false,
+     overlayAllApps: false,
+     overlayOpacity: 1,
++    transparentPlayerBackground: false,
+     statusBarLyricsEnabled: false,
+     statusBarLyricsBackgroundOpacity: 0.62,
+     statusBarLyricsWidth: 0.8,
+@@ -1559,6 +1562,15 @@ export function setOverlayOpacity(opacity: number) {
+     }
+ }
+ 
++/** 上游的「播放页透明背景」：主窗口透明底（不是另开悬浮窗）。 */
++export function setTransparentBackground(enabled: boolean) {
++    try {
++        bridge?.setTransparentBackground?.(enabled);
++    } catch (_) {
++        // ignore
++    }
++}
++
+ /** 状态栏歌词总开关；返回 false 表示还缺悬浮窗权限。 */
+ export function setStatusBarLyricsEnabled(enabled: boolean): boolean {
+     try {
+diff --git a/web/src/i18n/liteLocales.ts b/web/src/i18n/liteLocales.ts
+index 7e6a079..10ea735 100644
+--- a/web/src/i18n/liteLocales.ts
++++ b/web/src/i18n/liteLocales.ts
+@@ -16,7 +16,7 @@ export const liteLocales: Record<LiteLanguage, LiteText> = {
+         'noTrack.autoWake': '10 秒后自动唤起',
+         'noTrack.cancel': '取消',
+         'noTrack.ready': '已唤起播放',
+-        'noTrack.idle': '去后台放首歌吧',
++        'noTrack.idle': '请使用任意音乐播放器播放音乐',
+         'noTrack.wake': '唤起播放',
+         'noTrack.waking': '正在唤起系统播放器…',
+         'noTrack.trying': '正在试着唤起…',
+@@ -285,7 +285,7 @@ export const liteLocales: Record<LiteLanguage, LiteText> = {
+         'noTrack.autoWake': '10 秒後自動喚起',
+         'noTrack.cancel': '取消',
+         'noTrack.ready': '已喚起播放',
+-        'noTrack.idle': '去後臺放首歌吧',
++        'noTrack.idle': '請使用任意音樂播放器播放音樂',
+         'noTrack.wake': '喚起播放',
+         'noTrack.waking': '正在喚起系統播放器…',
+         'noTrack.trying': '正在試著喚起…',
+@@ -554,7 +554,7 @@ export const liteLocales: Record<LiteLanguage, LiteText> = {
+         'noTrack.autoWake': 'Auto wake in 10s',
+         'noTrack.cancel': 'Cancel',
+         'noTrack.ready': 'Playing',
+-        'noTrack.idle': 'Let\'s go backstage and play a song',
++        'noTrack.idle': 'Please play music in any music player',
+         'noTrack.wake': 'evoke play',
+         'noTrack.waking': 'Waking the system player…',
+         'noTrack.trying': 'Trying to evoke...',
+@@ -823,7 +823,7 @@ export const liteLocales: Record<LiteLanguage, LiteText> = {
+         'noTrack.autoWake': 'Bangkit otomatis dalam 10 dtk',
+         'noTrack.cancel': 'Batal',
+         'noTrack.ready': 'Sudah dibangkitkan',
+-        'noTrack.idle': 'Ayo ke belakang panggung dan mainkan sebuah lagu',
++        'noTrack.idle': 'Silakan putar musik di pemutar musik apa pun',
+         'noTrack.wake': 'membangkitkan permainan',
+         'noTrack.waking': 'Membangunkan pemutar sistem…',
+         'noTrack.trying': 'Mencoba membangkitkan...',
+@@ -1092,7 +1092,7 @@ export const liteLocales: Record<LiteLanguage, LiteText> = {
+         'noTrack.autoWake': 'Tự đánh thức sau 10 giây',
+         'noTrack.cancel': 'Huỷ',
+         'noTrack.ready': 'Đã đánh thức',
+-        'noTrack.idle': 'Hãy vào hậu trường và chơi một bài hát',
++        'noTrack.idle': 'Hãy phát nhạc bằng bất kỳ trình phát nhạc nào',
+         'noTrack.wake': 'gợi lên chơi',
+         'noTrack.waking': 'Đang đánh thức trình phát hệ thống…',
+         'noTrack.trying': 'Cố gắng gợi lên...',
+@@ -1361,7 +1361,7 @@ export const liteLocales: Record<LiteLanguage, LiteText> = {
+         'noTrack.autoWake': '10 秒后自动喊醒喵',
+         'noTrack.cancel': '算啦喵',
+         'noTrack.ready': '喊醒开始放歌啦喵',
+-        'noTrack.idle': '快去后台放首歌引我出来吧喵',
++        'noTrack.idle': '请用任意音乐播放器放首歌吧喵',
+         'noTrack.wake': '喊醒播放喵',
+         'noTrack.waking': '正在喊醒系统播放器喵…',
+         'noTrack.trying': '正在戳一戳唤起喵…',
+diff --git a/web/src/i18n/liteSettingsLocales.ts b/web/src/i18n/liteSettingsLocales.ts
+index abc1902..c4369ce 100644
+--- a/web/src/i18n/liteSettingsLocales.ts
++++ b/web/src/i18n/liteSettingsLocales.ts
+@@ -79,6 +79,7 @@ export const liteSettingsLocales: Record<LiteLanguage, Text> = {
+         'settings.fullModeHint': '切到完整版 Folia（B 站 Toy），重启就能回来',
+         'settings.fullModeOpen': '进完整版模式',
+         'settings.playbackSection': '播放与屏幕',
++        'settings.overlaySection': '悬浮窗与歌词',
+         'settings.keepAwake': '播放时屏幕常亮',
+         'settings.keepAwakeHint': '放歌的时候一直亮着屏',
+         'settings.lockVisualizer': '锁屏显示动效',
+@@ -225,6 +226,7 @@ export const liteSettingsLocales: Record<LiteLanguage, Text> = {
+         'settings.fullModeHint': '切到完整版 Folia（B 站 Toy），重啟就能回來',
+         'settings.fullModeOpen': '進完整版模式',
+         'settings.playbackSection': '播放與螢幕',
++        'settings.overlaySection': '懸浮視窗與歌詞',
+         'settings.keepAwake': '播放時螢幕常亮',
+         'settings.keepAwakeHint': '放歌的時候一直亮著屏',
+         'settings.lockVisualizer': '鎖屏顯示動效',
+@@ -371,6 +373,7 @@ export const liteSettingsLocales: Record<LiteLanguage, Text> = {
+         'settings.fullModeHint': 'Switch to the full version of Folia (Bilibili Toy) and restart to come back',
+         'settings.fullModeOpen': 'Enter full version mode',
+         'settings.playbackSection': 'Playback & screen',
++        'settings.overlaySection': 'Floating window & lyrics',
+         'settings.keepAwake': 'The screen stays on during playback',
+         'settings.keepAwakeHint': 'The screen stays on when playing songs',
+         'settings.lockVisualizer': 'Lock screen display animation',
+@@ -517,6 +520,7 @@ export const liteSettingsLocales: Record<LiteLanguage, Text> = {
+         'settings.fullModeHint': 'Beralih ke versi lengkap Folia (Bilibili Toy) dan mulai ulang untuk kembali',
+         'settings.fullModeOpen': 'Masuk ke mode versi lengkap',
+         'settings.playbackSection': 'Pemutaran & layar',
++        'settings.overlaySection': 'Jendela melayang & lirik',
+         'settings.keepAwake': 'Layar tetap menyala selama pemutaran',
+         'settings.keepAwakeHint': 'Layar tetap menyala saat memutar lagu',
+         'settings.lockVisualizer': 'Animasi tampilan layar kunci',
+@@ -663,6 +667,7 @@ export const liteSettingsLocales: Record<LiteLanguage, Text> = {
+         'settings.fullModeHint': 'Chuyển sang phiên bản đầy đủ của Folia (Bilibili Toy) và khởi động lại để quay lại',
+         'settings.fullModeOpen': 'Vào chế độ phiên bản đầy đủ',
+         'settings.playbackSection': 'Phát & màn hình',
++        'settings.overlaySection': 'Cửa sổ nổi và lời bài hát',
+         'settings.keepAwake': 'Màn hình vẫn sáng trong khi phát lại',
+         'settings.keepAwakeHint': 'Màn hình vẫn sáng khi phát bài hát',
+         'settings.lockVisualizer': 'Màn hình khóa hiển thị hình ảnh động',
+@@ -809,6 +814,7 @@ export const liteSettingsLocales: Record<LiteLanguage, Text> = {
+         'settings.fullModeHint': '切到完整版 Folia（B 站 Toy），重启就能溜回来喵',
+         'settings.fullModeOpen': '钻进完整版模式',
+         'settings.playbackSection': '放歌与屏幕',
++        'settings.overlaySection': '小窗与歌词喵',
+         'settings.keepAwake': '放歌时别睡着锁屏',
+         'settings.keepAwakeHint': '放歌的时候一直亮着屏陪你喵',
+         'settings.lockVisualizer': '锁屏也露可视化',
+diff --git a/web/src/lite.css b/web/src/lite.css
+index 2339aea..d71f51f 100644
+--- a/web/src/lite.css
++++ b/web/src/lite.css
+@@ -14,6 +14,14 @@ body {
+     -webkit-tap-highlight-color: transparent;
+ }
+ 
++/* 上游「播放页透明背景」：主窗口透明时连文档底色也清掉（窗口真透明由外壳色键完成）。 */
++html.lite-transparent-window,
++html.lite-transparent-window body,
++html.lite-transparent-window #root {
++    background: transparent !important;
++    background-color: transparent !important;
++}
++
+ /* 电台墙：只有正在播放的这一张卡，卡片上只留上一首 / 下一首两格。 */
+ .lite-wall .lattice-quick {
+     display: none !important;
+@@ -1074,7 +1082,7 @@ input[type='range'],
+     }
+ }
+ 
+-/* 没歌/等授权提示：必须一直留到有歌为止，隐藏右上角关闭按钮。 */
++/* 没歌提示：必须一直留到有歌为止，隐藏右上角关闭按钮。 */
+ [data-lite-no-track] .status-toast-close {
+     display: none !important;
+ }
+diff --git a/web/src/pages/LitePlayerPage.tsx b/web/src/pages/LitePlayerPage.tsx
+index da38333..2433727 100644
+--- a/web/src/pages/LitePlayerPage.tsx
++++ b/web/src/pages/LitePlayerPage.tsx
+@@ -63,11 +63,15 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+     const cappellaCustomEmojiImages = useVisualizerAssetStore(state => state.cappellaCustomEmojiImages);
+     const visualizerTunings = useVisualizerTunings();
+     const background = useVisualizerBackgroundConfig();
++    const transparentPlayerBackground = Boolean(model.state.transparentPlayerBackground);
+     const mods = useLiteModRegistrations();
+     useLiteModRegistry(mods);
+     const modVisualizer = mods.find(item => item.kind === 'visualizer' && item.mode === mode);
+     const modBackground = mods.find(item => item.kind === 'background' && item.mode === background.mode);
+-    const effectiveBackground = modBackground ? { ...background, mode: undefined, transparent: true } : background;
++    // 与上游 useVisualizerRendererModel 一致：透明背景时把 transparent 交给场景/背景渲染器，
++    // 让画布也透明，否则 WebView2 透明底也透不出桌面。
++    const baseBackground = transparentPlayerBackground ? { ...background, transparent: true } : background;
++    const effectiveBackground = modBackground ? { ...baseBackground, mode: undefined, transparent: true } : baseBackground;
+     // 字幕（底部字幕的行、透明度、背景、字号）也存在原版的排版设置里。
+     const typography = useTypographySettingsStore(useShallow(state => ({
+         lyricsFontScale: state.lyricsFontScale,
+diff --git a/web/src/panel/LiteAboutTab.tsx b/web/src/panel/LiteAboutTab.tsx
+index 13e83a7..04f50a3 100644
+--- a/web/src/panel/LiteAboutTab.tsx
++++ b/web/src/panel/LiteAboutTab.tsx
+@@ -14,8 +14,8 @@ import { lt, ltp } from '../i18n/liteT';
+ // 面板的「关于」页：版本、这个版本的仓库地址、QQ 群号。仓库点图标用系统浏览器打开，
+ // 群号点一下复制（原生 ClipboardManager，WebView 里也能用）。
+ 
+-const REPO_URL = 'https://github.com/furry-maimai-fork/folia-lite';
+-const REPO_LABEL = 'github.com/furry-maimai-fork/folia-lite';
++const REPO_URL = 'https://github.com/furry-maimai-fork/folia-lite-win';
++const REPO_LABEL = 'github.com/furry-maimai-fork/folia-lite-win';
+ const GROUP_API = 'https://qq.folia-ce.cn/folia/groups';
+ // 群接口挂掉/超时时的兜底：只写死不会变的群号和群名，7 个群全部列出。
+ // 人数、容量、是否已满都会随时变化，不写死；ok:false 时界面只显示“人数未知”。
+@@ -216,7 +216,7 @@ export default function LiteAboutTab({ model }: Props) {
+             : ignoredVersion && latestVersion && ignoredVersion === latestVersion
+                 ? `已忽略 v${latestVersion}`
+                 : updateError
+-                    ? lt("auto.6f3b50e3a0", "检查失败（仓库得是公开的，或者带清单文件）")
++                    ? lt("about.updateError", "检查更新失败，请检查网络后重试")
+                     : lt("auto.e0f88c2982", "已经是最新版了");
+ 
+     return (
+@@ -234,7 +234,7 @@ export default function LiteAboutTab({ model }: Props) {
+                 <div>
+                     <div className="text-base font-semibold leading-6">Folia-Lite</div>
+                     <div className="mt-0.5 text-xs text-[color:var(--st-t3)]">
+-                        {version ? `v${version}` : 'v1.0.7'} · {geckoBuild ? lt("auto.d2e08c7e8e", "Gecko 内核版") : lt("auto.72d3efd8c5", "Android 精简版")}
++                        {version ? `v${version}` : 'v0.0.1'} · {geckoBuild ? lt("auto.d2e08c7e8e", "Gecko 内核版") : lt("auto.72d3efd8c5", "Android 精简版")}{version === '0.0.1' ? ' · 公测版' : ''}
+                     </div>
+                 </div>
+             </div>
+@@ -253,7 +253,7 @@ export default function LiteAboutTab({ model }: Props) {
+                 )}
+             </PanelRow>
+ 
+-            <PanelRow label={lt("auto.d1bf0f4018", "下载页")} hint={lt("auto.44d7254775", "在应用内下载，自动测线路并安装")}>
++            <PanelRow label={lt("auto.d1bf0f4018", "下载页")} hint={lt("about.downloadPageHint", "打开 GitHub Releases，查看最新公测版与安装包")}>
+                 <PanelIconButton label={lt("auto.90ef710913", "打开下载页")} onClick={() => openDownloadPage()}>
+                     <Download size={15} />
+                 </PanelIconButton>
+diff --git a/web/src/panel/LiteSettingsTab.tsx b/web/src/panel/LiteSettingsTab.tsx
+index eb6d74b..ba3a890 100644
+--- a/web/src/panel/LiteSettingsTab.tsx
++++ b/web/src/panel/LiteSettingsTab.tsx
+@@ -43,7 +43,7 @@ import { Toggle } from '@/components/modal/settings/kit/Toggle';
+ import { kitMotionTokens, useKitReducedMotion } from '@/components/modal/settings/kit/motion';
+ import { panelMakesImages } from '@/components/panelTab/controls/panelPictures';
+ import { createSafeObjectUrl } from '@/utils/blobGuards';
+-import { clearLyricCache, hasLanHostBridge, hasNativeCappellaAssets, hasRoot, hasUsageAccess, lanConnect, lanDisconnect, lanPushLyrics, lanPushTheme, lanScan, lanSelectPeer, openFolia, openPermission, openUsageAccessSettings, requestIgnoreBatteryOptimization, resetLanStyle, scanQrImage, setFixedWakePlatform, setForceLandscape, setKeepScreenOn, setLanBackground, setLanIntensity, setLanMuted, setLanStyle, setLanTuning, setLanVolume, setLockScreenVisualizer, setLyricApiEnabled, setLyricApiMode, setOverlay, setOverlayOpacity, setStatusBarLyricsEnabled, setStatusBarLyricsOptions, setPlaybackGestures, setPref, setRemoteWindow, setRemoteWindowLocked, setRemoteWindowOptions, setSystemBarsVisible, setUiScale, setAutoWakeOnStart, type LanAccept, type LanPeer, type LanPermissions, type LanTheme } from '../bridge';
++import { clearLyricCache, hasLanHostBridge, hasNativeCappellaAssets, hasRoot, hasUsageAccess, lanConnect, lanDisconnect, lanPushLyrics, lanPushTheme, lanScan, lanSelectPeer, openFolia, openPermission, openUsageAccessSettings, requestIgnoreBatteryOptimization, resetLanStyle, scanQrImage, setForceLandscape, setKeepScreenOn, setLanBackground, setLanIntensity, setLanMuted, setLanStyle, setLanTuning, setLanVolume, setLockScreenVisualizer, setLyricApiEnabled, setLyricApiMode, setOverlay, setOverlayOpacity, setStatusBarLyricsEnabled, setStatusBarLyricsOptions, setPlaybackGestures, setPref, setRemoteWindow, setRemoteWindowLocked, setRemoteWindowOptions, setSystemBarsVisible, setUiScale, type LanAccept, type LanPeer, type LanPermissions, type LanTheme } from '../bridge';
+ import { resolveLiteUiScale, previewLiteUiScale, clearLiteUiScalePreview } from '../app/useLiteUiScale';
+ import { requestLiteUiScalePreview } from '../app/LiteUiScalePreview';
+ import LiteFontSettings from './LiteFontSettings';
+@@ -53,6 +53,7 @@ import LiteSpectrumSettings from './LiteSpectrumSettings';
+ import { useSpectrumSettings } from '../app/spectrum';
+ import { getAppFilter, setAppFilter } from '../bridge';
+ import { selectQueueItem } from '../bridge';
++import { setTransparentBackground } from '../bridge';
+ import LiteCappellaAssets from './LiteCappellaAssets';
+ import type { LiteModel } from '../app/useLiteModel';
+ import { useLiteModRegistrations } from '../app/LiteModHost';
+@@ -214,6 +215,7 @@ const LiteSwitchRow = ({ label, hint, checked, onChange, disabled = false, pendi
+ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStartHud, onOpenSleepTimer, onClosePanel }: Props) {
+     const { t, i18n } = useTranslation();
+     const translate = (key: string) => t(key) as string;
++    const isWindowsShell = model.state.packageName === 'Folia-Lite-Win';
+     const [stylePickerOpen, setStylePickerOpen] = useState(false);
+     const [backgroundPickerOpen, setBackgroundPickerOpen] = useState(false);
+     const [styleParamsOpen, setStyleParamsOpen] = useState(false);
+@@ -224,7 +226,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+     const [settingResults, setSettingResults] = useState<LiteSettingEntry[]>([]);
+     const [searchHint, setSearchHint] = useState('');
+     const [languagePref, setLanguagePref] = useState<LiteLanguagePreference>(readLiteLanguagePreference());
+-    const [autoWakeOnStart, setAutoWakeOnStartState] = useState(Boolean(model.state.autoWakeOnStart));
+     const languageKeyByCode: Record<string, string> = {
+         'zh-CN': 'zhCN',
+         miao: 'miao',
+@@ -555,11 +556,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+         setForceLandscapeRemote(remote);
+         setForceLandscape(enabled, main, overlay, lock, remote);
+     };
+-    const knownApps = model.state.knownMusicApps ?? [];
+-    const [fixedWake, setFixedWake] = useState(Boolean(model.state.fixedWakeEnabled));
+-    const [fixedPackage, setFixedPackage] = useState(
+-        model.state.fixedWakePackage || model.state.lastMusicPackage || '',
+-    );
+     const sleepEnabled = useSleepTimerStore(state => state.sleepTimerEnabled);
+     const sleepHours = useSleepTimerStore(state => state.sleepTimerHours);
+     const sleepMinutes = useSleepTimerStore(state => state.sleepTimerMinutes);
+@@ -712,9 +708,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+         setUiScaleState(Number(model.state.uiScale ?? 0));
+         setUiScalePending(null);
+     };
+-    useEffect(() => {
+-        setFixedWake(Boolean(model.state.fixedWakeEnabled));
+-    }, [model.state.fixedWakeEnabled]);
+     useEffect(() => {
+         setOverlayEnabled(Boolean(model.state.overlayEnabled));
+         setOverlayAllApps(Boolean(model.state.overlayAllApps));
+@@ -839,19 +832,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+         if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+         return `${bytes} B`;
+     };
+-    // 新平台是轮询自动加进来的；当前选中的平台不在列表里（或还没选）时，回退到最近播放的。
+-    useEffect(() => {
+-        if (fixedPackage && knownApps.some(app => app.package === fixedPackage)) return;
+-        const fallback = model.state.lastMusicPackage || knownApps[0]?.package || '';
+-        if (fallback) setFixedPackage(fallback);
+-    }, [knownApps, model.state.lastMusicPackage, fixedPackage]);
+-
+-    const applyFixedWake = (enabled: boolean, packageName: string) => {
+-        setFixedWake(enabled);
+-        setFixedPackage(packageName);
+-        setFixedWakePlatform(enabled, packageName);
+-    };
+-
+     const theme = model.theme;
+     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
+     const randomVisualizerEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
+@@ -1613,15 +1593,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+ 
+             <div className="lite-settings-col lite-settings-col--settings">
+             <SettingsSection title={t('lite.settings.playbackSection')}>
+-                <PanelRow label={t('lite.settings.autoWakeOnStart')} hint={t('lite.settings.autoWakeOnStartHint')}>
+-                    <Toggle
+-                        checked={autoWakeOnStart}
+-                        onChange={value => {
+-                            setAutoWakeOnStartState(value);
+-                            setAutoWakeOnStart(value);
+-                        }}
+-                    />
+-                </PanelRow>
+                 <PanelRow label={t('lite.settings.keepAwake')} hint={t('lite.settings.keepAwakeHint')}>
+                     <Toggle
+                         checked={keepAwake}
+@@ -2188,6 +2159,15 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+                         }}
+                     />
+                 </PanelRow>
++                <PanelRow
++                    label={lt('settings.transparentPlayerBackground', '播放页透明背景')}
++                    hint={lt('settings.transparentPlayerBackgroundDesc', '透明窗口模式，适合 OBS 浏览器源或抠像叠加。')}
++                >
++                    <Toggle
++                        checked={Boolean(model.state.transparentPlayerBackground)}
++                        onChange={value => setTransparentBackground(value)}
++                    />
++                </PanelRow>
+                 {!usageAccess && remoteOnlyApps && (
+                     <div className="mb-1 flex items-center justify-between rounded-xl bg-[var(--st-fill)] px-3 py-2 text-[11px] text-[color:var(--st-t2)]">
+                         <span>{lt("auto.39c504b4db", "需要「使用情况访问」权限才能识别当前前台应用")}</span>
+@@ -2481,7 +2461,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+                 </PanelRow>
+             </SettingsSection>
+ 
+-            <SettingsSection title={lt("auto.192d9f2d9a", "悬浮窗与唤醒")}>
++            {!isWindowsShell && (
++            <SettingsSection title={t('lite.settings.overlaySection')}>
+                 <PanelRow
+                     label={lt("auto.1727a144e2", "悬浮窗")}
+                     hint={overlayEnabled
+@@ -2763,48 +2744,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+                         </PanelRow>
+                     </>
+                 </LiteCollapse>
+-                <PanelRow
+-                    label={lt("auto.48f51d41cf", "固定唤醒平台")}
+-                    hint={fixedWake ? lt("auto.5256ba8e94", "只唤起下面勾上的音乐 App") : lt("auto.aa3ead08fd", "关掉：接着用最近播放的平台")}
+-                >
+-                    <Toggle
+-                        checked={fixedWake}
+-                        onChange={value => {
+-                            const target = fixedPackage
+-                                || model.state.lastMusicPackage
+-                                || knownApps[0]?.package
+-                                || '';
+-                            applyFixedWake(value, target);
+-                        }}
+-                    />
+-                </PanelRow>
+-                <LiteCollapse open={fixedWake}>
+-                    <div className="mb-1 space-y-1">
+-                        {knownApps.length === 0 ? (
+-                            <p className="px-1 py-2 text-[12px] leading-relaxed text-[color:var(--st-t3)]">{lt("auto.0bb18dcfd6", "还没有播放记录，听首歌就会显示在这里")}</p>
+-                        ) : knownApps.map(app => (
+-                            <button
+-                                key={app.package}
+-                                type="button"
+-                                onClick={() => applyFixedWake(true, app.package)}
+-                                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors ${
+-                                    app.package === fixedPackage
+-                                        ? 'bg-[var(--st-fill)] text-[color:var(--st-t1)]'
+-                                        : 'text-[color:var(--st-t2)] hover:bg-[var(--st-fill)] hover:text-[color:var(--st-t1)]'
+-                                }`}
+-                            >
+-                                <span className="min-w-0 flex-1 truncate text-[13px]">
+-                                    {app.label || app.package}
+-                                </span>
+-                                {app.package === model.state.lastMusicPackage && (
+-                                    <span className="shrink-0 rounded-md bg-[var(--st-fill)] px-1.5 py-0.5 text-[10px] text-[color:var(--st-t3)]">{lt("auto.8c73d90eca", "最近")}</span>
+-                                )}
+-                                {app.package === fixedPackage && <Check size={15} className="shrink-0" />}
+-                            </button>
+-                        ))}
+-                    </div>
+-                </LiteCollapse>
+             </SettingsSection>
++            )}
+ 
+             <SettingsSection title={lt("auto.b0c4b91e68", "性能与歌词")}>
+                 <PanelRow
+diff --git a/web/src/panel/liteSettingsStatic.ts b/web/src/panel/liteSettingsStatic.ts
+index be5e59d..66a28d6 100644
+--- a/web/src/panel/liteSettingsStatic.ts
++++ b/web/src/panel/liteSettingsStatic.ts
+@@ -34,7 +34,7 @@ export type StaticSettingEntry = {
+ const PLAYBACK: SettingStep[] = [{ row: '播放与屏幕' }];
+ const FOLIA_LINK: SettingStep[] = [{ row: 'Folia 多端同步' }];
+ const REMOTE: SettingStep[] = [{ row: '妙控窗与显示' }];
+-const OVERLAY: SettingStep[] = [{ row: '悬浮窗与唤醒' }];
++const OVERLAY: SettingStep[] = [{ row: '悬浮窗与歌词' }];
+ const PERFORMANCE: SettingStep[] = [{ row: '性能与歌词' }];
+ const FONT: SettingStep[] = [{ row: '性能与歌词' }, { row: '歌词字体', action: '选择歌词字体' }];
+ const SPECTRUM: SettingStep[] = [{ row: '性能与歌词' }, { row: '频谱', action: '频谱设置' }];
+@@ -53,11 +53,10 @@ export const LITE_SETTINGS: StaticSettingEntry[] = [
+     { id: 'section-playback', labelKey: 'lite.settings.playbackSection', label: '播放与屏幕', path: [], kind: 'modal' },
+     { id: 'section-folia-link', labelKey: 'lite.link.title', label: 'Folia 多端同步', path: [], kind: 'modal' },
+     { id: 'section-remote-window', labelKey: 'auto.fe9567beee', label: '妙控窗与显示', path: [], kind: 'modal' },
+-    { id: 'section-overlay', labelKey: 'auto.192d9f2d9a', label: '悬浮窗与唤醒', path: [], kind: 'modal' },
++    { id: 'section-overlay', labelKey: 'lite.settings.overlaySection', label: '悬浮窗与歌词', path: [], kind: 'modal' },
+     { id: 'section-performance', labelKey: 'auto.b0c4b91e68', label: '性能与歌词', path: [], kind: 'modal' },
+ 
+     // ── 播放与屏幕 ────────────────────────────────────────────────
+-    { id: 'auto-wake-on-start', labelKey: 'lite.settings.autoWakeOnStart', label: '进入后自动拉起播放', path: PLAYBACK, kind: 'toggle' },
+     { id: 'keep-awake', labelKey: 'lite.settings.keepAwake', label: '保持屏幕常亮', path: PLAYBACK, kind: 'toggle' },
+     { id: 'lock-screen-visualizer', labelKey: 'lite.settings.lockVisualizer', label: '锁屏显示可视化', path: PLAYBACK, kind: 'toggle' },
+     { id: 'double-tap-pause', labelKey: 'lite.settings.doubleTap', label: '双击暂停/播放', path: PLAYBACK, kind: 'toggle' },
+@@ -130,7 +129,7 @@ export const LITE_SETTINGS: StaticSettingEntry[] = [
+     { id: 'force-landscape-targets', labelKey: 'auto.ae43d3746a', label: '应用到', path: REMOTE, kind: 'choice', gate: '强制横屏', gateKey: 'auto.61b70867d6' },
+     { id: 'sleep-timer', labelKey: 'auto.d0530780e5', label: '睡眠定时', path: REMOTE, kind: 'toggle' },
+ 
+-    // ── 悬浮窗与唤醒 ──────────────────────────────────────────────
++    // ── 悬浮窗与歌词 ──────────────────────────────────────────────
+     { id: 'overlay', labelKey: 'auto.1727a144e2', label: '悬浮窗', path: OVERLAY, kind: 'toggle' },
+     { id: 'overlay-filter', labelKey: 'auto.954c5db889', label: '仅在指定应用显示', path: OVERLAY, kind: 'toggle', gate: '悬浮窗', gateKey: 'auto.1727a144e2' },
+     { id: 'overlay-filter-mode', labelKey: 'auto.8f74cd015b', label: '白名单', path: OVERLAY, inRow: '仅在指定应用显示', kind: 'button', gate: '仅在指定应用显示', gateKey: 'auto.954c5db889' },
+@@ -147,7 +146,6 @@ export const LITE_SETTINGS: StaticSettingEntry[] = [
+     { id: 'status-bar-lyrics-avoid-width', labelKey: 'lite.settings.statusBarLyricsAvoidWidth', label: '避开区域宽度', path: OVERLAY, kind: 'slider', gate: '状态栏歌词', gateKey: 'lite.settings.statusBarLyrics' },
+     { id: 'status-bar-lyrics-avoid-offset', labelKey: 'lite.settings.statusBarLyricsAvoidOffsetX', label: '避开区域位置', path: OVERLAY, kind: 'slider', gate: '状态栏歌词', gateKey: 'lite.settings.statusBarLyrics' },
+     { id: 'status-bar-lyrics-font', labelKey: 'lite.settings.statusBarLyricsFontSize', label: '字号', path: OVERLAY, kind: 'slider', gate: '状态栏歌词', gateKey: 'lite.settings.statusBarLyrics' },
+-    { id: 'fixed-wake', labelKey: 'auto.48f51d41cf', label: '固定唤醒平台', path: OVERLAY, kind: 'toggle', gate: '悬浮窗', gateKey: 'auto.1727a144e2' },
+ 
+     // ── 性能与歌词 ────────────────────────────────────────────────
+     { id: 'lyric-api', labelKey: 'lite.settings.lyricApi', label: '歌词API开关', path: PERFORMANCE, kind: 'toggle' },

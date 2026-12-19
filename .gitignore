@@ -1,0 +1,9 @@
+# built output / local artifacts
+dist/
+shots/
+shell/packages/webview2/
+*.log
+*.tmp
+.vs/
+bin/
+obj/
