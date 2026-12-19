@@ -1,8 +1,8 @@
 {
-  "version": "0.0.3",
+  "version": "0.0.4",
   "channel": "stable",
-  "tag": "v0.0.3",
-  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.3/Folia-Lite-Win-Setup-v0.0.3.exe",
-  "sha256": "2e38152b6c404934f86ae27636d23525881b2121463bf55325653c0490940ce2",
-  "notes": "Folia-Lite Windows 0.0.3：在 hook-only 基础上补齐网易云音乐 hook 控制（上一首/下一首/暂停/拖动走 PlayerCap 已打开的 CDP 9222）；汽水音乐继续走 inspector 9229；其它平台只读。曲目/进度/歌词/频谱只来自内置 PlayerCap v4.0.11，已完全删除 Windows 系统媒体（SMTC）与歌词 API/在线歌词匹配。单文件 exe 安装包；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
+  "tag": "v0.0.4",
+  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.4/Folia-Lite-Win-Setup-v0.0.4.exe",
+  "sha256": "98519f4759f8fd07c8f06b6756b8a3c1373a462ed624e491c3a77fe88d328ee8",
+  "notes": "Folia-Lite Windows 0.0.4：继续接入 hook 控制——Spotify（CDP 9223）、酷狗（12233）、酷我（9224）、COOL Radio（9225）为实验性（本机未安装，未实机验证）；汽水（inspector 9229）、网易云（CDP 9222）控制已实测。QQ 音乐/Apple Music/全民K歌只读。hook-only，无 SMTC/歌词 API/在线歌词兜底。单文件 exe；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
 }

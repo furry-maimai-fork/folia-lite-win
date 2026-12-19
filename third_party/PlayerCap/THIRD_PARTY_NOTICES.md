@@ -20,9 +20,10 @@ An externally started or still-starting PlayerCap is reused and left running; a 
 The service is queried at `127.0.0.1:8765` (override with `FOLIA_PLAYERCAP_HOST` or settings `playerCapHost`).
 Folia-Lite uses its `/service-status`, `/ws` and `/audio-ws` endpoints for lyrics, lyric timing, playback state and
 spectrum data. PlayerCap v4.0.11 does **not** expose playback-control or seek endpoints. Folia-Lite reuses the debug
-channels PlayerCap already opens: for SodaMusic its Node inspector (9229: `seekSeconds`, `resume`, `suspend`, queue
-`playNext`/`playPrevious`), and for NetEase Cloud Music its renderer CDP (9222: click the player bar and set the
-progress range). Other players are read-only; Folia-Lite uses no Windows SMTC or online-lyrics fallback.
+channels PlayerCap already opens: SodaMusic's Node inspector (9229), NetEase Cloud Music's renderer CDP (9222),
+and (experimentally) the CDP pages for Spotify (9223), KuGou (12233), KuWo (9224) and COOL Radio (9225).
+QQ Music, Apple Music and WeSing expose only memory reads and remain read-only. Folia-Lite uses no Windows SMTC
+or online-lyrics fallback.
 
 ## Privacy and updates (important)
 

@@ -31,6 +31,7 @@ namespace FoliaLite.Native
         private readonly PlayerCapClient playerCap;
         private readonly SodaTransport sodaTransport;
         private readonly NetEaseTransport neteaseTransport;
+        private readonly PlayerCdpTransport cdpTransport;
         private readonly Action<string> postEval;
         private readonly Action exit;
         private readonly Func<Form> ui;
@@ -67,7 +68,7 @@ namespace FoliaLite.Native
         internal NativeBridge(Settings settings, MediaService media, LyricsManager lyrics, LocalFiles files, Mods mods, Ai ai,
             Action<string> postEval, Action exit, Func<Form> ui,
             FileManager fileManager = null, AiCloud aiCloud = null, UpdateChecker updateChecker = null, LanService lan = null,
-            PlayerCapClient playerCap = null, SodaTransport sodaTransport = null, NetEaseTransport neteaseTransport = null)
+            PlayerCapClient playerCap = null, SodaTransport sodaTransport = null, NetEaseTransport neteaseTransport = null, PlayerCdpTransport cdpTransport = null)
         {
             this.settings = settings;
             this.media = media;
@@ -83,6 +84,7 @@ namespace FoliaLite.Native
             this.playerCap = playerCap;
             this.sodaTransport = sodaTransport;
             this.neteaseTransport = neteaseTransport;
+            this.cdpTransport = cdpTransport;
             this.postEval = postEval;
             this.exit = exit;
             this.ui = ui;
@@ -409,6 +411,9 @@ namespace FoliaLite.Native
                     && sodaTransport.TryControl(verb, position, currentlyPlaying, out detail)) return;
                 if (activePlayer == "cloudmusicv3" && neteaseTransport != null
                     && neteaseTransport.TryControl(verb, position, currentlyPlaying, out detail)) return;
+                if (cdpTransport != null
+                    && (activePlayer == "spotify" || activePlayer == "kugou" || activePlayer == "kuwo" || activePlayer == "coolradio")
+                    && cdpTransport.TryControl(activePlayer, verb, position, playerCap.DurationMs, currentlyPlaying, out detail)) return;
             }
             // No SMTC fallback: unsupported players are intentionally no-op.
         }

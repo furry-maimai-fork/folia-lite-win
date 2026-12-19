@@ -22,15 +22,17 @@ namespace FoliaLite.Native
         private readonly PlayerCapClient hook;
         private readonly SodaTransport soda;
         private readonly NetEaseTransport netease;
+        private readonly PlayerCdpTransport cdp;
         private readonly Action<string> log;
         private MediaTrack lastTrack;
         private MediaTrack previous;
 
-        public MediaService(PlayerCapClient hook, SodaTransport soda, NetEaseTransport netease, Action<string> log = null)
+        public MediaService(PlayerCapClient hook, SodaTransport soda, NetEaseTransport netease, PlayerCdpTransport cdp, Action<string> log = null)
         {
             this.hook = hook;
             this.soda = soda;
             this.netease = netease;
+            this.cdp = cdp;
             this.log = log;
         }
 
@@ -93,6 +95,10 @@ namespace FoliaLite.Native
                 string detail;
                 if (player == "sodamusic") { if (soda != null) soda.TryControl(action, seekMs, hook.IsPlaying, out detail); }
                 else if (player == "cloudmusicv3") { if (netease != null) netease.TryControl(action, seekMs, hook.IsPlaying, out detail); }
+                else if (cdp != null && (player == "spotify" || player == "kugou" || player == "kuwo" || player == "coolradio"))
+                {
+                    cdp.TryControl(player, action, seekMs, hook.DurationMs, hook.IsPlaying, out detail);
+                }
             }
             catch (Exception error) { try { log?.Invoke("[media] hook control failed: " + error.Message); } catch { } }
         }
