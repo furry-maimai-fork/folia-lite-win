@@ -163,7 +163,6 @@ namespace FoliaLite
             }
 
             settings = new Settings(appData);
-            media = new MediaService(appRoot, appData, Log);
             lyrics = new LyricsManager(Path.Combine(appData, "lyrics"), () => settings.Int("lyricOffsetMs"));
             var files = new LocalFiles(appData);
             var mods = new Mods(appData, settings);
@@ -171,11 +170,12 @@ namespace FoliaLite
             var fileManager = new FileManager(appData, mods);
             var aiCloud = new AiCloud(settings, appData, userAgent: "Folia-Lite-Win/" + Program.AppVersion);
             var updateChecker = new UpdateChecker(settings, Program.AppVersion);
-            lan = new LanService(settings, media, lyrics, Log, Program.AppVersion);
             playerCap = new PlayerCapClient(settings, appData, Log);
+            var sodaTransport = new SodaTransport(Log);
+            media = new MediaService(playerCap, sodaTransport, Log);
+            lan = new LanService(settings, media, lyrics, Log, Program.AppVersion);
             playerCapRunner = new PlayerCapRunner(appRoot, settings, Log, () => this);
             playerCapRunner.EnsureStarted();
-            var sodaTransport = new SodaTransport(Log);
             bridge = new NativeBridge(settings, media, lyrics, files, mods, ai,
                 code => PostEval(code), () => RequestExit(), () => this,
                 fileManager, aiCloud, updateChecker, lan, playerCap, sodaTransport);

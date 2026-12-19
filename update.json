@@ -3,6 +3,6 @@
   "channel": "stable",
   "tag": "v0.0.1",
   "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.1/Folia-Lite-Win-Setup-v0.0.1.exe",
-  "sha256": "ff912f1677f6bd365f94303535947539fbffc506383702219775eb76626c66d8",
-  "notes": "Folia-Lite Windows 0.0.1：上游 WindowControls 标题栏、播放页透明背景、妙控窗/壁纸模式/托盘、内置 PlayerCap v4.0.11（hook 歌词 + 频谱）、汽水音乐 seek/上下曲改走 inspector、安卓同款启动图标。支持平台：汽水音乐、网易云音乐、QQ 音乐、酷狗音乐、酷我音乐、Apple Music、Spotify、全民K歌、COOL Radio；详见 README 的支持平台表。下载后直接运行单文件 exe；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
+  "sha256": "8ee3efbd1a84385a7a7be3132d21df89a046d3106112c8a3e8cfe125dd0cd24a",
+  "notes": "Folia-Lite Windows 0.0.1（hook-only）：曲目、进度、歌词与频谱只来自内置 PlayerCap v4.0.11；已完全删除 Windows 系统媒体（SMTC）与歌词 API/在线歌词匹配。上一首/下一首/暂停/拖动仅汽水音乐通过 hook（inspector）控制，其它平台只读。点击画面不再隐藏鼠标。单文件 exe 安装包；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
 }

@@ -88,27 +88,10 @@ namespace FoliaLite.Native
 
         public void Tick()
         {
+            try { media?.Tick(); } catch { }
             try { lan?.Tick(); } catch { }
-            var pcTrack = playerCap != null ? playerCap.TrackSnapshot() : null;
-            if (pcTrack != null)
-            {
-                // Hook-first: while PlayerCap is loading lyrics (short grace window) or has
-                // hook lyrics for the current track, do NOT start the online matcher. The online
-                // matcher only becomes a fallback when the hook settles with no lyrics (empty
-                // all_lyrics) or the grace window expires without any all_lyrics event.
-                if (!(playerCap.HasLyrics || playerCap.LyricsPending)) lyrics.SetTrack(pcTrack);
-                return;
-            }
-            var track = media.Current;
-            if (track == null)
-            {
-                lyrics.SetTrack(null);
-                return;
-            }
-            lyrics.SetTrack(new MediaTrack
-            {
-                Key = track.Key, Title = track.Title, Artist = track.Artist, Album = track.Album, Duration = track.Duration,
-            });
+            // Hook-only: PlayerCap is the only source of track/progress/lyrics.
+            // Online lyric matching is intentionally not started here (no fallback API).
         }
 
         private bool PlayerCapActive { get { return playerCap != null && playerCap.HasActiveTrack; } }
@@ -116,18 +99,27 @@ namespace FoliaLite.Native
         private bool PlayerCapLyricsPending { get { return playerCap != null && playerCap.HasActiveTrack && playerCap.LyricsPending && !playerCap.HasLyrics; } }
         private string SourceTrackJson() { return PlayerCapActive ? playerCap.TrackJson() : TrackJson(media.Current); }
         private string SourceQueueJson() { return PlayerCapActive ? playerCap.QueueJson() : media.QueueJson(); }
+        // Hook-only: there is no online lyric matcher/fallback. Lyrics come from PlayerCap only.
         private string SourceLyricJson(bool raw)
         {
-            if (PlayerCapLyricsActive) return playerCap.LyricJson();
-            return raw ? lyrics.RawDocJson() : lyrics.DocJson();
+            if (playerCap == null) return EmptyLyricJson();
+            return playerCap.LyricJson();
         }
-        private int SourceLyricRevision() { return PlayerCapLyricsActive ? playerCap.LyricRevision : lyrics.Revision; }
+        private int SourceLyricRevision() { return playerCap != null ? playerCap.LyricRevision : 0; }
         private string SourceLyricStatus()
         {
             if (PlayerCapLyricsPending) return "PlayerCap · 歌词加载中…";
-            return PlayerCapLyricsActive ? playerCap.LyricStatusText : lyrics.Status;
+            if (PlayerCapLyricsActive) return playerCap.LyricStatusText;
+            return PlayerCapActive ? "未找到歌词" : "";
         }
-        private bool SourceManual() { return PlayerCapLyricsActive ? false : lyrics.Manual; }
+        private bool SourceManual() { return false; }
+
+        private static string EmptyLyricJson()
+        {
+            return new JsonObjectBuilder()
+                .Num("rev", 0).Str("source", "PlayerCap").Bool("manual", false).Bool("matching", false)
+                .Num("offset", 0).Bool("wordLevel", false).Raw("lines", "[]").ToString();
+        }
         private bool SourcePlaying() { return PlayerCapActive ? playerCap.IsPlaying : media.IsPlaying; }
         private double SourcePositionMs() { return PlayerCapActive ? playerCap.PositionMs() : media.PositionMs(); }
         private double SourceSpeed() { return PlayerCapActive ? 1.0 : media.Speed; }
@@ -399,10 +391,9 @@ namespace FoliaLite.Native
         {
             var verb = action ?? "toggle";
             if (lan != null && lan.Control(verb, (long)position)) return;
-            // 汽水音乐：SMTC 跳转有 bug（会回到 0 秒并恢复播放），改用 PlayerCap 已打开的
-            // 汽水 Node inspector 走它自己的 player/queue 服务，切歌也不再等 SMTC。
-            // 即使 PlayerCap 还没接上，只要 SMTC 的来源是汽水，也走这条；seek 失败时绝不回退
-            // 到会重置到 0 秒的 SMTC。其它播放器仍用 SMTC。
+            // Hook-only 控制：不读/不控 Windows 系统媒体（SMTC 已整体删除）。汽水音乐走
+            // PlayerCap 已打开的 Node inspector（player/queue）；其它平台 PlayerCap 只读，
+            // 没有控制能力，控制按钮为无操作。seek 失败时不做任何回退。
             var sodaActive = playerCap != null && playerCap.HasActiveTrack
                 && string.Equals((playerCap.ActivePlayer ?? "").Trim(), "sodamusic", StringComparison.OrdinalIgnoreCase);
             var sodaSource = sodaActive || (media != null && media.LastSource != null
@@ -413,9 +404,9 @@ namespace FoliaLite.Native
                 var currentlyPlaying = sodaActive ? playerCap.IsPlaying : (media != null && media.IsPlaying);
                 string detail;
                 if (sodaTransport.TryControl(verb, position, currentlyPlaying, out detail)) return;
-                if (verb == "seek") return; // 宁可不跳，也不要被 SMTC 送回第 1 秒
+                if (verb == "seek") return;
             }
-            media.Control(verb, (long)position);
+            // Hook-only: MediaService.Control only forwards SodaMusic hook controls; no SMTC fallback.
         }
 
         public void selectQueueItem(string key)

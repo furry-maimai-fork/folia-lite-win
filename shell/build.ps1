@@ -57,9 +57,6 @@ if (Test-Path (Join-Path $out 'webdist')) { Remove-Item (Join-Path $out 'webdist
 Copy-Item (Join-Path $root 'webdist') $out -Recurse -Force
 if (Test-Path (Join-Path $out 'playerCap')) { Remove-Item (Join-Path $out 'playerCap') -Recurse -Force }
 Copy-Item (Join-Path $root 'third_party\PlayerCap') (Join-Path $out 'playerCap') -Recurse -Force
-if (Test-Path (Join-Path $out 'server')) { Remove-Item (Join-Path $out 'server') -Recurse -Force }
-if (Test-Path (Join-Path $out 'ps')) { Remove-Item (Join-Path $out 'ps') -Recurse -Force }
-Copy-Item (Join-Path $root 'server\ps') (Join-Path $out 'ps') -Recurse -Force
 if (Test-Path (Join-Path $out 'runtime')) { Remove-Item (Join-Path $out 'runtime') -Recurse -Force }
 
 $appSize = [math]::Round(((Get-ChildItem -Recurse -File $out | Measure-Object Length -Sum).Sum / 1MB), 1)

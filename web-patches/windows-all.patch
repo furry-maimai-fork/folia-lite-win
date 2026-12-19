@@ -1,5 +1,5 @@
 diff --git a/web/src/app/LiteApp.tsx b/web/src/app/LiteApp.tsx
-index 9327de1..536eebf 100644
+index 9327de1..732afc1 100644
 --- a/web/src/app/LiteApp.tsx
 +++ b/web/src/app/LiteApp.tsx
 @@ -36,6 +36,7 @@ import LiteRemotePage from '../pages/LiteRemotePage';
@@ -32,7 +32,7 @@ index 9327de1..536eebf 100644
      // lt() 是普通函数，不订阅 i18n；语言一变就整棵树重画一次，所有扫出来的文案也跟着换。
      const { i18n } = useTranslation();
      const [, forceLanguageRender] = useState(0);
-@@ -199,8 +208,8 @@ export default function LiteApp() {
+@@ -199,24 +208,13 @@ export default function LiteApp() {
      // 联动副作用（智能动感 / 频谱源 / 预览时钟）收拢在 useLiteFx，每块显示歌词的 App 都要接。
      useLiteFx(model);
  
@@ -41,12 +41,14 @@ index 9327de1..536eebf 100644
 +    // 没有接到任何正在播放的音乐时，顶部一直挂「去放首歌」提示卡：没有按钮、没有倒计时，
 +    // 不自动拉起播放器，读到一首歌后收起；提示卡不能关掉，留到有歌为止。
      const hasTrack = Boolean(model.song);
-     // SuperLyric / Lyricon 接收模式自己带曲目和播放进度，不再需要通知使用权去读 MediaSession。
-     const apiReceiveMode = Boolean(model.state.lyricApiEnabled)
-@@ -210,13 +219,8 @@ export default function LiteApp() {
-     const apiProvidesSongInfo = apiReceiveMode
-         && (model.state.lyricApiMode === 'recv_superlyric' || model.state.lyricApiMode === 'recv_lyricon');
-     const permissionBlocked = !model.state.notificationAccess && !apiProvidesSongInfo;
+-    // SuperLyric / Lyricon 接收模式自己带曲目和播放进度，不再需要通知使用权去读 MediaSession。
+-    const apiReceiveMode = Boolean(model.state.lyricApiEnabled)
+-        && (model.state.lyricApiMode === 'recv_superlyric'
+-            || model.state.lyricApiMode === 'recv_lyricon'
+-            || model.state.lyricApiMode === 'recv_lyricinfo');
+-    const apiProvidesSongInfo = apiReceiveMode
+-        && (model.state.lyricApiMode === 'recv_superlyric' || model.state.lyricApiMode === 'recv_lyricon');
+-    const permissionBlocked = !model.state.notificationAccess && !apiProvidesSongInfo;
 -    useLiteNoTrackBanner(
 -        hasTrack,
 -        model.playerState === 'PLAYING',
@@ -54,12 +56,14 @@ index 9327de1..536eebf 100644
 -        Boolean(model.state.notificationAccess),
 -        apiReceiveMode,
 -    );
++    // Windows hook-only：歌词 API / 系统媒体都已移除，不再有 API 接收模式。
++    const permissionBlocked = !model.state.notificationAccess;
 +    // 通知使用权还没给时整页由权限页挡住，不显示提示卡。
 +    useLiteNoTrackBanner(hasTrack, !permissionBlocked);
      // 歌词过滤规则推给原生：所有界面共用原生过滤后的那一份。
      useLiteLyricFilterSync();
  
-@@ -266,12 +270,13 @@ export default function LiteApp() {
+@@ -266,12 +264,13 @@ export default function LiteApp() {
              className={`lite-app fixed inset-0 overflow-hidden font-sans${LOCK_MODE ? ' lite-lock-app' : ''}`}
              style={{
                  ...themeStyle,
@@ -278,7 +282,7 @@ index 0000000..aff6462
 +    );
 +}
 diff --git a/web/src/app/useLiteModel.ts b/web/src/app/useLiteModel.ts
-index c076564..fd7962e 100644
+index c076564..0c94233 100644
 --- a/web/src/app/useLiteModel.ts
 +++ b/web/src/app/useLiteModel.ts
 @@ -229,6 +229,7 @@ const sameState = (a: StateData, b: StateData): boolean => {
@@ -289,6 +293,19 @@ index c076564..fd7962e 100644
          && a.overlayEnabled === b.overlayEnabled
          && a.overlayAllApps === b.overlayAllApps
          && a.overlayOpacity === b.overlayOpacity
+@@ -361,10 +362,9 @@ export function useLiteModel(): LiteModel {
+         // 歌词文档可能很大：只有原生说它有新版本时才重新取、重新解析。
+         if (next.lyricRev !== lyricRef.current.rev) {
+             const nextLyric = readLyric();
+-            // 切歌太快时拿到的是上一首的歌词（trackKey 对不上）：丢掉它，并让原生重新匹配
+-            // 当前这首，别把旧歌词套在新歌上。
++            // 切歌太快时拿到的是上一首的歌词（trackKey 对不上）：丢掉它，等下一次轮询
++            // 取 hook 的新歌词；hook-only 模式不触发在线重试。
+             if (nextLyric.trackKey && key && nextLyric.trackKey !== key) {
+-                retryLyric();
+                 return;
+             }
+             lyricRef.current = nextLyric;
 diff --git a/web/src/app/useLiteNoTrackBanner.ts b/web/src/app/useLiteNoTrackBanner.ts
 index 8ceca50..817f0d3 100644
 --- a/web/src/app/useLiteNoTrackBanner.ts
@@ -737,7 +754,7 @@ index 2339aea..d71f51f 100644
      display: none !important;
  }
 diff --git a/web/src/pages/LitePlayerPage.tsx b/web/src/pages/LitePlayerPage.tsx
-index da38333..2433727 100644
+index da38333..6733348 100644
 --- a/web/src/pages/LitePlayerPage.tsx
 +++ b/web/src/pages/LitePlayerPage.tsx
 @@ -63,11 +63,15 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
@@ -757,6 +774,15 @@ index da38333..2433727 100644
      // 字幕（底部字幕的行、透明度、背景、字号）也存在原版的排版设置里。
      const typography = useTypographySettingsStore(useShallow(state => ({
          lyricsFontScale: state.lyricsFontScale,
+@@ -399,7 +403,7 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+                 </button>
+             )}
+             <div
+-                className={`absolute inset-0 z-0${uiHidden || hudActive ? ' cursor-none' : ''}`}
++                className="absolute inset-0 z-0"
+                 data-testid="player-visual-surface"
+                 style={{ touchAction: 'none' }}
+                 onPointerDown={onGesturePointerDown}
 diff --git a/web/src/panel/LiteAboutTab.tsx b/web/src/panel/LiteAboutTab.tsx
 index 13e83a7..8084e1c 100644
 --- a/web/src/panel/LiteAboutTab.tsx
@@ -799,8 +825,148 @@ index 13e83a7..8084e1c 100644
                  <PanelIconButton label={lt("auto.90ef710913", "打开下载页")} onClick={() => openDownloadPage()}>
                      <Download size={15} />
                  </PanelIconButton>
+diff --git a/web/src/panel/LiteLyricsTab.tsx b/web/src/panel/LiteLyricsTab.tsx
+index c395258..1a51f5d 100644
+--- a/web/src/panel/LiteLyricsTab.tsx
++++ b/web/src/panel/LiteLyricsTab.tsx
+@@ -1,20 +1,12 @@
+-import { useState } from 'react';
+-import { createPortal } from 'react-dom';
+-import { RotateCcw, Search } from 'lucide-react';
+ import { useTranslation } from 'react-i18next';
+ import LyricTimelineOffsetControl from '@/components/panelTab/LyricTimelineOffsetControl';
+-import { GroupLine } from '@/components/panelTab/shell/GroupLine';
+-import { PanelButton } from '@/components/panelTab/shell/PanelButton';
+-import { PanelIconButton } from '@/components/panelTab/shell/PanelIconButton';
+ import { PanelRow } from '@/components/panelTab/shell/PanelRow';
+-import { clearMatch, setPref } from '../bridge';
++import { setPref } from '../bridge';
+ import type { LiteModel } from '../app/useLiteModel';
+-import LiteLyricMatch from './LiteLyricMatch';
+-
+ import { lt } from '../i18n/liteT';
++
+ // src/panel/LiteLyricsTab.tsx
+-// 面板的「歌词」页：现在用的是哪份歌词、时间轴偏移、手动匹配。手动匹配打开原版歌词匹配窗口
+-// （LiteLyricMatch），不再自己画一套搜索列表。
++// Windows hook-only 歌词页：歌词只来自 PlayerCap hook，不再提供在线歌词匹配/歌词 API。
+ 
+ type Props = {
+     model: LiteModel;
+@@ -22,70 +14,17 @@ type Props = {
+ 
+ export default function LiteLyricsTab({ model }: Props) {
+     const { t } = useTranslation();
+-    const [matchOpen, setMatchOpen] = useState(false);
+-
+-    const rawSource = model.nativeLyric.source;
+-    // 原生有时把「来源 · 逐字」拼成一条 status；拆掉后缀后再按语言映射来源名。
+-    const sourceName = rawSource.split(' · ')[0];
+-    const sourceKey = sourceName.includes('汽水')
+-        ? 'qishui'
+-        : sourceName.includes('网易')
+-            ? 'netease'
+-            : /QQ/i.test(sourceName)
+-                ? 'qq'
+-                : sourceName.includes('酷狗')
+-                    ? 'kugou'
+-                    : /LRCLIB/i.test(sourceName)
+-                        ? 'lrclib'
+-                        : null;
+-    // 被控端传来的歌词：旧原生叫「电脑」，v2 可能叫「被控端/host」；统一显示当前角色名。
+-    const sourceLabel = (sourceName === '电脑' || sourceName === '被控端' || sourceName === 'host')
+-        ? t('lite.link.host')
+-        : (sourceName === '控制端' || sourceName === 'control')
+-            ? t('lite.link.control')
+-            : sourceName === '未找到歌词'
+-                ? lt('toast.noLyrics', '没找到歌词')
+-                : sourceKey
+-                    ? t(`liteLyrics.${sourceKey}`)
+-                    : (sourceName || t('localMusic.statusNone'));
+-    const wordLevel = model.nativeLyric.wordLevel || rawSource.includes('逐字');
+-    const hasTranslation = rawSource.includes('翻译')
+-        || (model.nativeLyric.lines ?? []).some(line => Boolean(line.tr));
+-    const formatBadges = [
+-        wordLevel ? lt('lyric.wordByWord', '逐字') : '',
+-        hasTranslation ? lt('lyric.hasTranslation', '翻译') : '',
+-    ].filter(Boolean).join(' · ');
+-    const manual = model.nativeLyric.manual;
+-    const matching = model.nativeLyric.matching;
+-    const lyricApiMode = model.state.lyricApiMode || '';
+-    const receivingMode = Boolean(model.state.lyricApiEnabled)
+-        && (lyricApiMode === 'recv_lyricon' || lyricApiMode === 'recv_superlyric' || lyricApiMode === 'recv_lyricinfo');
+-    const receiving = receivingMode && !model.nativeLyric.apiFallback;
+-    const receiveModeLabel = lyricApiMode === 'recv_superlyric'
+-        ? 'lite.settings.lyricApiRecvSuperLyric'
+-        : lyricApiMode === 'recv_lyricon'
+-            ? 'lite.settings.lyricApiRecvLyricon'
+-            : 'lite.settings.lyricApiRecvLyricInfo';
++    const status = model.state.lyricStatus || '';
++    const loading = status.includes('加载中');
++    const hasHookLines = (model.nativeLyric.lines?.length ?? 0) > 0;
++    const hint = loading
++        ? status
++        : status || (hasHookLines ? lt('lyric.hookSource', 'PlayerCap hook') : lt('lyric.hookEmpty', '暂无 hook 歌词'));
+ 
+     return (
+         <div>
+-            <PanelRow
+-                label={t('localMusic.lyrics')}
+-                hint={receiving && matching
+-                    ? lt('lyricApi.receiveWait', '等待 API 发送歌词…')
+-                    : matching
+-                        ? t('localMusic.matching')
+-                        : `${sourceLabel}${formatBadges ? ` · ${formatBadges}` : ''}${manual ? lt("auto.7733eb541b", "· 手动") : ''}`}
+-            >
+-                {!receiving && (
+-                    <PanelIconButton
+-                        size="s"
+-                        label={lt("auto.c28214a1b6", "恢复自动匹配")}
+-                        onClick={() => clearMatch()}
+-                    >
+-                        <RotateCcw size={15} />
+-                    </PanelIconButton>
+-                )}
++            <PanelRow label={t('localMusic.lyrics')} hint={hint}>
++                <span className="rounded-lg bg-[var(--st-fill2)] px-2 py-1 text-[10px] text-[color:var(--st-t2)]">PlayerCap hook</span>
+             </PanelRow>
+ 
+             <LyricTimelineOffsetControl
+@@ -93,29 +32,9 @@ export default function LiteLyricsTab({ model }: Props) {
+                 onOffsetChange={offsetMs => setPref('offset', offsetMs)}
+             />
+ 
+-            {receiving ? (
+-                <div className="px-1 py-2 text-[11px] leading-5 text-[color:var(--st-t3)]">
+-                    {matching ? lt('lyricApi.receiveWait', '等待 API 发送歌词…') : sourceLabel}
+-                    <br />
+-                    {t('lite.settings.lyricApiMode')} · {t(receiveModeLabel)}
+-                </div>
+-            ) : (
+-                <>
+-                    <div className="flex flex-wrap gap-2 px-1 py-2">
+-                        <PanelButton grow icon={Search} onClick={() => setMatchOpen(true)}>{lt("auto.c764ec09d8", "手动匹配歌词")}</PanelButton>
+-                    </div>
+-
+-                    <GroupLine />
+-
+-                    <div className="px-1 py-2 text-[11px] leading-5 text-[color:var(--st-t3)]">{lt("auto.8b49167beb", "在线搜歌：网易云音乐 · QQ 音乐 · 酷狗音乐")}<br />{lt("auto.68702daae7", "优先匹配逐字歌词，没有就用逐行")}</div>
+-                </>
+-            )}
+-
+-            {/* 原版窗口是 fixed 的：面板的玻璃层带 transform/filter，会把它困在面板里，所以挂到 body。 */}
+-            {matchOpen && createPortal(
+-                <LiteLyricMatch model={model} onClose={() => setMatchOpen(false)} />,
+-                document.body,
+-            )}
++            <div className="px-1 py-2 text-[11px] leading-5 text-[color:var(--st-t3)]">
++                {lt('lyric.hookOnlyHint', '歌词仅来自 PlayerCap hook；已停用在线歌词 API 与系统媒体。')}
++            </div>
+         </div>
+     );
+ }
 diff --git a/web/src/panel/LiteSettingsTab.tsx b/web/src/panel/LiteSettingsTab.tsx
-index eb6d74b..ba3a890 100644
+index eb6d74b..3b67ee7 100644
 --- a/web/src/panel/LiteSettingsTab.tsx
 +++ b/web/src/panel/LiteSettingsTab.tsx
 @@ -43,7 +43,7 @@ import { Toggle } from '@/components/modal/settings/kit/Toggle';
@@ -808,7 +974,7 @@ index eb6d74b..ba3a890 100644
  import { panelMakesImages } from '@/components/panelTab/controls/panelPictures';
  import { createSafeObjectUrl } from '@/utils/blobGuards';
 -import { clearLyricCache, hasLanHostBridge, hasNativeCappellaAssets, hasRoot, hasUsageAccess, lanConnect, lanDisconnect, lanPushLyrics, lanPushTheme, lanScan, lanSelectPeer, openFolia, openPermission, openUsageAccessSettings, requestIgnoreBatteryOptimization, resetLanStyle, scanQrImage, setFixedWakePlatform, setForceLandscape, setKeepScreenOn, setLanBackground, setLanIntensity, setLanMuted, setLanStyle, setLanTuning, setLanVolume, setLockScreenVisualizer, setLyricApiEnabled, setLyricApiMode, setOverlay, setOverlayOpacity, setStatusBarLyricsEnabled, setStatusBarLyricsOptions, setPlaybackGestures, setPref, setRemoteWindow, setRemoteWindowLocked, setRemoteWindowOptions, setSystemBarsVisible, setUiScale, setAutoWakeOnStart, type LanAccept, type LanPeer, type LanPermissions, type LanTheme } from '../bridge';
-+import { clearLyricCache, hasLanHostBridge, hasNativeCappellaAssets, hasRoot, hasUsageAccess, lanConnect, lanDisconnect, lanPushLyrics, lanPushTheme, lanScan, lanSelectPeer, openFolia, openPermission, openUsageAccessSettings, requestIgnoreBatteryOptimization, resetLanStyle, scanQrImage, setForceLandscape, setKeepScreenOn, setLanBackground, setLanIntensity, setLanMuted, setLanStyle, setLanTuning, setLanVolume, setLockScreenVisualizer, setLyricApiEnabled, setLyricApiMode, setOverlay, setOverlayOpacity, setStatusBarLyricsEnabled, setStatusBarLyricsOptions, setPlaybackGestures, setPref, setRemoteWindow, setRemoteWindowLocked, setRemoteWindowOptions, setSystemBarsVisible, setUiScale, type LanAccept, type LanPeer, type LanPermissions, type LanTheme } from '../bridge';
++import { clearLyricCache, hasLanHostBridge, hasNativeCappellaAssets, hasRoot, hasUsageAccess, lanConnect, lanDisconnect, lanPushLyrics, lanPushTheme, lanScan, lanSelectPeer, openFolia, openPermission, openUsageAccessSettings, requestIgnoreBatteryOptimization, resetLanStyle, scanQrImage, setForceLandscape, setKeepScreenOn, setLanBackground, setLanIntensity, setLanMuted, setLanStyle, setLanTuning, setLanVolume, setLockScreenVisualizer, setOverlay, setOverlayOpacity, setStatusBarLyricsEnabled, setStatusBarLyricsOptions, setPlaybackGestures, setPref, setRemoteWindow, setRemoteWindowLocked, setRemoteWindowOptions, setSystemBarsVisible, setUiScale, type LanAccept, type LanPeer, type LanPermissions, type LanTheme } from '../bridge';
  import { resolveLiteUiScale, previewLiteUiScale, clearLiteUiScalePreview } from '../app/useLiteUiScale';
  import { requestLiteUiScalePreview } from '../app/LiteUiScalePreview';
  import LiteFontSettings from './LiteFontSettings';
@@ -848,7 +1014,16 @@ index eb6d74b..ba3a890 100644
      const sleepEnabled = useSleepTimerStore(state => state.sleepTimerEnabled);
      const sleepHours = useSleepTimerStore(state => state.sleepTimerHours);
      const sleepMinutes = useSleepTimerStore(state => state.sleepTimerMinutes);
-@@ -712,9 +708,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -599,8 +595,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+         model.state.statusBarLyricsMode === 'floating' ? 'floating' : 'statusbar',
+     );
+     const [statusBarLyricsLocked, setStatusBarLyricsLockedState] = useState(Boolean(model.state.statusBarLyricsLocked));
+-    const [lyricApiEnabled, setLyricApiEnabledState] = useState(Boolean(model.state.lyricApiEnabled));
+-    const [lyricApiMode, setLyricApiModeState] = useState(String(model.state.lyricApiMode || 'send_lyricon'));
+     const batteryIgnored = model.state.batteryOptimizationIgnored !== false;
+     const [fontOpen, setFontOpen] = useState(false);
+     const [overlayOnlyApps, setOverlayOnlyApps] = useState(false);
+@@ -712,9 +706,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
          setUiScaleState(Number(model.state.uiScale ?? 0));
          setUiScalePending(null);
      };
@@ -858,7 +1033,48 @@ index eb6d74b..ba3a890 100644
      useEffect(() => {
          setOverlayEnabled(Boolean(model.state.overlayEnabled));
          setOverlayAllApps(Boolean(model.state.overlayAllApps));
-@@ -839,19 +832,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -744,13 +735,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+         model.state.statusBarLyricsMode,
+         model.state.statusBarLyricsLocked,
+     ]);
+-    useEffect(() => {
+-        setLyricApiEnabledState(Boolean(model.state.lyricApiEnabled));
+-    }, [model.state.lyricApiEnabled]);
+-    useEffect(() => {
+-        setLyricApiModeState(String(model.state.lyricApiMode || 'send_lyricon'));
+-    }, [model.state.lyricApiMode]);
+-
+     useEffect(() => {
+         const overlay = getAppFilter('overlay');
+         const remote = getAppFilter('remote');
+@@ -812,46 +796,11 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+         setStatusBarLyricsOptions(next);
+     };
+ 
+-    const requireRootForLyricApi = (): boolean => {
+-        if (hasRoot()) return true;
+-        setStatusMessage({
+-            type: 'error',
+-            text: lt('root.required', '需要 root 权限才能打开歌词 API'),
+-            durationMs: 3000,
+-        });
+-        return false;
+-    };
+-
+-    const applyLyricApi = (enabled: boolean) => {
+-        if (enabled && !requireRootForLyricApi()) return;
+-        const ok = setLyricApiEnabled(enabled);
+-        setLyricApiEnabledState(ok ? enabled : Boolean(model.state.lyricApiEnabled));
+-    };
+-
+-    const applyLyricApiMode = (mode: string) => {
+-        if (!requireRootForLyricApi()) return;
+-        const ok = setLyricApiMode(mode);
+-        setLyricApiModeState(ok ? mode : String(model.state.lyricApiMode || 'send_lyricon'));
+-    };
+-
+     const formatCacheSize = (bytes: number) => {
+         if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
          if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
          return `${bytes} B`;
      };
@@ -878,7 +1094,7 @@ index eb6d74b..ba3a890 100644
      const theme = model.theme;
      const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
      const randomVisualizerEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
-@@ -1613,15 +1593,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -1613,15 +1562,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
  
              <div className="lite-settings-col lite-settings-col--settings">
              <SettingsSection title={t('lite.settings.playbackSection')}>
@@ -894,7 +1110,7 @@ index eb6d74b..ba3a890 100644
                  <PanelRow label={t('lite.settings.keepAwake')} hint={t('lite.settings.keepAwakeHint')}>
                      <Toggle
                          checked={keepAwake}
-@@ -2188,6 +2159,15 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -2188,6 +2128,15 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
                          }}
                      />
                  </PanelRow>
@@ -910,7 +1126,7 @@ index eb6d74b..ba3a890 100644
                  {!usageAccess && remoteOnlyApps && (
                      <div className="mb-1 flex items-center justify-between rounded-xl bg-[var(--st-fill)] px-3 py-2 text-[11px] text-[color:var(--st-t2)]">
                          <span>{lt("auto.39c504b4db", "需要「使用情况访问」权限才能识别当前前台应用")}</span>
-@@ -2481,7 +2461,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -2481,7 +2430,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
                  </PanelRow>
              </SettingsSection>
  
@@ -920,7 +1136,7 @@ index eb6d74b..ba3a890 100644
                  <PanelRow
                      label={lt("auto.1727a144e2", "悬浮窗")}
                      hint={overlayEnabled
-@@ -2763,48 +2744,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -2763,91 +2713,18 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
                          </PanelRow>
                      </>
                  </LiteCollapse>
@@ -970,8 +1186,56 @@ index eb6d74b..ba3a890 100644
  
              <SettingsSection title={lt("auto.b0c4b91e68", "性能与歌词")}>
                  <PanelRow
+-                    label={t('lite.settings.lyricApi')}
+-                    hint={t('lite.settings.lyricApiHint')}
++                    label={t('lite.settings.lyricFilter')}
++                    hint={t('lite.settings.lyricFilterHint')}
+                 >
+-                    <Toggle checked={lyricApiEnabled} onChange={applyLyricApi} />
++                    <PanelIconButton label={t('lite.settings.lyricFilter')} onClick={() => openLiteLyricFilter()}>
++                        <SlidersHorizontal size={15} />
++                    </PanelIconButton>
+                 </PanelRow>
+-                <LiteCollapse open={lyricApiEnabled}>
+-                    <PanelRow label={t('lite.settings.lyricApiMode')}>
+-                        <Segmented
+-                            value={lyricApiMode}
+-                            options={[
+-                                { value: 'send_lyricon', label: t('lite.settings.lyricApiSendLyricon') },
+-                                { value: 'send_superlyric', label: t('lite.settings.lyricApiSendSuperLyric') },
+-                                { value: 'recv_lyricon', label: t('lite.settings.lyricApiRecvLyricon') },
+-                                { value: 'recv_superlyric', label: t('lite.settings.lyricApiRecvSuperLyric') },
+-                                { value: 'recv_lyricinfo', label: t('lite.settings.lyricApiRecvLyricInfo') },
+-                            ]}
+-                            onChange={applyLyricApiMode}
+-                        />
+-                    </PanelRow>
+-                    {!batteryIgnored && (
+-                        <div className="mb-1 flex items-center justify-between gap-3 rounded-xl bg-[var(--st-fill)] px-3 py-2 text-[11px] text-[color:var(--st-t2)]">
+-                            <span>{t('lite.settings.batteryWhitelist')}</span>
+-                            <button
+-                                type="button"
+-                                onClick={requestIgnoreBatteryOptimization}
+-                                className="shrink-0 rounded-lg bg-[var(--st-accent)] px-2 py-1 text-[10px] text-[color:var(--st-on-accent)]"
+-                            >
+-                                {t('lite.settings.batteryWhitelistAction')}
+-                            </button>
+-                        </div>
+-                    )}
+-                    <PanelRow
+-                        label={t('lite.settings.lyricFilter')}
+-                        hint={t('lite.settings.lyricFilterHint')}
+-                    >
+-                        <PanelIconButton label={t('lite.settings.lyricFilter')} onClick={() => openLiteLyricFilter()}>
+-                            <SlidersHorizontal size={15} />
+-                        </PanelIconButton>
+-                    </PanelRow>
+-                </LiteCollapse>
+                 <PanelRow
+                     label={lt("auto.75c6d62b5d", "频谱")}
+                     hint={spectrum.linked
 diff --git a/web/src/panel/liteSettingsStatic.ts b/web/src/panel/liteSettingsStatic.ts
-index be5e59d..66a28d6 100644
+index be5e59d..ab0e0a3 100644
 --- a/web/src/panel/liteSettingsStatic.ts
 +++ b/web/src/panel/liteSettingsStatic.ts
 @@ -34,7 +34,7 @@ export type StaticSettingEntry = {
@@ -1005,11 +1269,23 @@ index be5e59d..66a28d6 100644
      { id: 'overlay', labelKey: 'auto.1727a144e2', label: '悬浮窗', path: OVERLAY, kind: 'toggle' },
      { id: 'overlay-filter', labelKey: 'auto.954c5db889', label: '仅在指定应用显示', path: OVERLAY, kind: 'toggle', gate: '悬浮窗', gateKey: 'auto.1727a144e2' },
      { id: 'overlay-filter-mode', labelKey: 'auto.8f74cd015b', label: '白名单', path: OVERLAY, inRow: '仅在指定应用显示', kind: 'button', gate: '仅在指定应用显示', gateKey: 'auto.954c5db889' },
-@@ -147,7 +146,6 @@ export const LITE_SETTINGS: StaticSettingEntry[] = [
+@@ -147,11 +146,9 @@ export const LITE_SETTINGS: StaticSettingEntry[] = [
      { id: 'status-bar-lyrics-avoid-width', labelKey: 'lite.settings.statusBarLyricsAvoidWidth', label: '避开区域宽度', path: OVERLAY, kind: 'slider', gate: '状态栏歌词', gateKey: 'lite.settings.statusBarLyrics' },
      { id: 'status-bar-lyrics-avoid-offset', labelKey: 'lite.settings.statusBarLyricsAvoidOffsetX', label: '避开区域位置', path: OVERLAY, kind: 'slider', gate: '状态栏歌词', gateKey: 'lite.settings.statusBarLyrics' },
      { id: 'status-bar-lyrics-font', labelKey: 'lite.settings.statusBarLyricsFontSize', label: '字号', path: OVERLAY, kind: 'slider', gate: '状态栏歌词', gateKey: 'lite.settings.statusBarLyrics' },
 -    { id: 'fixed-wake', labelKey: 'auto.48f51d41cf', label: '固定唤醒平台', path: OVERLAY, kind: 'toggle', gate: '悬浮窗', gateKey: 'auto.1727a144e2' },
  
      // ── 性能与歌词 ────────────────────────────────────────────────
-     { id: 'lyric-api', labelKey: 'lite.settings.lyricApi', label: '歌词API开关', path: PERFORMANCE, kind: 'toggle' },
+-    { id: 'lyric-api', labelKey: 'lite.settings.lyricApi', label: '歌词API开关', path: PERFORMANCE, kind: 'toggle' },
+-    { id: 'lyric-filter', labelKey: 'lite.settings.lyricFilter', label: '歌词过滤', path: PERFORMANCE, kind: 'modal', gate: '歌词API开关', gateKey: 'lite.settings.lyricApi' },
++    { id: 'lyric-filter', labelKey: 'lite.settings.lyricFilter', label: '歌词过滤', path: PERFORMANCE, kind: 'modal' },
+     { id: 'spectrum', labelKey: 'auto.75c6d62b5d', label: '频谱', path: PERFORMANCE, inRow: '频谱', action: '频谱设置', kind: 'button', gate: '频谱', gateKey: 'auto.75c6d62b5d' },
+     { id: 'frame-rate-limit', labelKey: 'auto.0eec16c845', label: '限制帧率', path: PERFORMANCE, kind: 'toggle' },
+     { id: 'frame-rate-cap', labelKey: 'auto.dc812f3998', label: '帧率上限', path: PERFORMANCE, kind: 'choice', gate: '限制帧率', gateKey: 'auto.0eec16c845' },
+@@ -187,6 +184,5 @@ export const LITE_SETTINGS: StaticSettingEntry[] = [
+     { id: 'ai-auto-generate', labelKey: 'auto.288a487ad2', label: '自动生成主题', path: AI_TAB, kind: 'toggle' },
+     { id: 'ai-generation-source', labelKey: 'auto.12ad86925c', label: '生成来源', path: AI_TAB, kind: 'choice' },
+     { id: 'lyrics-source', labelKey: 'localMusic.lyrics', label: '歌词', path: LYRICS_TAB, kind: 'row' },
+-    { id: 'lyrics-restore-auto', labelKey: 'auto.c28214a1b6', label: '恢复自动匹配', path: LYRICS_TAB, inRow: '歌词', kind: 'button' },
+     { id: 'lyrics-offset', labelKey: 'localMusic.lyricTimelineOffset', label: '时间轴偏移', path: LYRICS_TAB, kind: 'stepper' },
+ ];

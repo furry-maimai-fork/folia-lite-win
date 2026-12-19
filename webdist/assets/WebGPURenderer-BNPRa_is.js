@@ -1,1 +1,0 @@
-export{WebGPURenderer}from"./lib-DM_wgcjX.js";

@@ -3,7 +3,7 @@
 > **Windows 版 0.0.1**（基于 Folia-Lite 2.3.5）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
-Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.5 的前端构建产物，系统媒体、歌词匹配、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
+Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.5 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
 
 - 程序目录约 **39.2 MB**（含内置 PlayerCap），安装包约 **20.7 MB**。
 - 对应当前 Folia-Lite **2.3.5**：去掉电台墙、设置搜索、统一动画、六语言界面、歌词过滤、汽水音乐逐字歌词、模组市场 2.3.x、多端同步（Folia Link 0.3.0+）、AI 主题云端缓存等。
@@ -11,7 +11,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.exe` （单文件安装包，SHA-256：`ff912f1677f6bd365f94303535947539fbffc506383702219775eb76626c66d8`）。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.exe` （单文件安装包，SHA-256：`8ee3efbd1a84385a7a7be3132d21df89a046d3106112c8a3e8cfe125dd0cd24a`）。
 2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.1.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
@@ -24,22 +24,22 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 支持的音乐平台
 
-Windows 版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 PlayerCap v4.0.11）、**播放控制**（Windows SMTC，汽水音乐走自己的 inspector）、以及不依赖 hook 的**在线歌词匹配**。
+Windows 版 0.0.1 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
-| 汽水音乐 `sodamusic` | ✅ 逐字 + 翻译 | ✅ 全部走汽水 inspector（seek / playNext / playPrevious） | 音译由酷狗匹配补；0.0.1 控制最完整 |
-| 网易云音乐 `cloudmusicv3` | ✅ 3.x 官网版（不支持商店版） | SMTC | 部分版本逐字音译可用 |
-| QQ 音乐 `qqmusic` | ✅ 收录版本 22.16–22.91 等 | SMTC | 主要支持官网版 |
-| 酷狗音乐 `kugou` | ✅ 20.1.22.27795+ x64 | SMTC | 旧版/32 位不支持 |
-| 酷我音乐 `kuwo` | ✅ 9.6.0.0 官网版 | SMTC | 部分翻译格式受限 |
-| Apple Music `applemusic` | ⚠️ 需保持歌词面板打开 | SMTC | 歌词/翻译部分受限 |
-| Spotify `spotify` | ✅ 官网版（自动补调试参数并重启一次） | SMTC | 不支持微软商店版 |
-| 全民 K 歌 `wesing` | ✅ | SMTC | 需要管理员权限读内存 |
-| COOL Radio `coolradio` | ⚠️ 仅歌曲信息，无歌词/进度 | SMTC | 电台剪辑与歌曲不同步 |
-| 其他播放器 / 本地文件 | —（走 SMTC + 在线歌词匹配） | SMTC | 能力取决于播放器的 SMTC 实现 |
+| 汽水音乐 `sodamusic` | ✅ 逐字 + 翻译 | ✅ 全部走 hook（汽水 inspector：seek / playNext / playPrevious / resume / suspend） | 音译由酷狗匹配补；唯一支持控制的平台 |
+| 网易云音乐 `cloudmusicv3` | ✅ 3.x 官网版（不支持商店版） | ❌ hook 只读 | 部分版本逐字音译可用 |
+| QQ 音乐 `qqmusic` | ✅ 收录版本 22.16–22.91 等 | ❌ hook 只读 | 主要支持官网版 |
+| 酷狗音乐 `kugou` | ✅ 20.1.22.27795+ x64 | ❌ hook 只读 | 旧版/32 位不支持 |
+| 酷我音乐 `kuwo` | ✅ 9.6.0.0 官网版 | ❌ hook 只读 | 部分翻译格式受限 |
+| Apple Music `applemusic` | ⚠️ 需保持歌词面板打开 | ❌ hook 只读 | 歌词/翻译部分受限 |
+| Spotify `spotify` | ✅ 官网版（自动补调试参数并重启一次） | ❌ hook 只读 | 不支持微软商店版 |
+| 全民 K 歌 `wesing` | ✅ | ❌ hook 只读 | 需要管理员权限读内存 |
+| COOL Radio `coolradio` | ⚠️ 仅歌曲信息，无歌词/进度 | ❌ hook 只读 | 电台剪辑与歌曲不同步 |
+| 其他播放器 / 本地文件 | ❌（只使用 hook，不再读系统媒体/在线歌词） | ❌ | 只支持 PlayerCap 接入的播放器 |
 
-> 说明：PlayerCap 4.0.11 本身只有读取接口；除汽水外的控制/seek 由 Windows 系统媒体会话（SMTC）完成，部分播放器可能不支持或延迟较高。逐字/翻译/音译的可用性由 PlayerCap 的播放器接入方式决定（细节见 `third_party/PlayerCap/README.md`）；QQ 音乐、酷狗等内存读取型接入可能需要**以管理员身份运行**。不启用 hook 时，在线歌词匹配仍覆盖 网易云 / QQ / 酷狗 / 汽水 / LRCLIB / AMLL 逐字兜底。
+每张表的“上一首 / 下一首 / 暂停 / 拖动”列即全部控制能力：只有汽水音乐通过其 inspector 支持，其它平台在 PlayerCap 中只有读取接口，按钮为无操作，不会回退到 SMTC。逐字/翻译/音译的可用性由 PlayerCap 的播放器接入方式决定（细节见 `third_party/PlayerCap/README.md`）；QQ 音乐、酷狗等内存读取型接入可能需要**以管理员身份运行**。
 
 ## 界面缩放
 
@@ -54,18 +54,18 @@ Windows 版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 
 - **壁纸模式**：把主窗口挂到桌面 WorkerW（桌面图标下方，Win10 classic 实测）；托盘「显示主界面」或退出壁纸模式会还原窗口大小/样式/位置。壁纸模式下再按关闭不会把窗口藏到托盘；请用托盘退出。
 - **妙控窗**：用上游 RemoteControlApp 页面开独立透明 WebView2 窗口；可拖动、调整缩放，锁定后点击穿透，再点托盘「解锁妙控窗」恢复。
 - **播放页透明背景（上游同款「透明背景」）**：托盘「透明背景」或「设置 → 妙控窗与显示 → 播放页透明背景」把**主窗口自身**的底色和播放页背景/可视化背景变透明（不是再开一个悬浮窗）。透明由主窗口色键 + WebView2 透明底实现；可见的歌词/控件仍能点击，开启时按上游语义解除点击穿透；想整窗穿透再用「主窗口点击穿透（锁定）」。之前自建的全屏 OverlayWindow 已停用，不再创建第二块悬浮窗；Android 的「悬浮窗与唤醒」设置段在 Windows 上隐藏。
-- **切歌/拖动进度**：汽水音乐下一首/上一首走 PlayerCap 已打开的 inspector 的 queue 服务，拖动/点进度走 player.seekSeconds，比 SMTC 快；即使 PlayerCap 尚未接上，只要 SMTC 来源是汽水也走这条路。seek 失败时不再回退到会把进度送回第 1 秒的 SMTC。其它播放器仍走 SMTC。
+- **切歌/拖动进度**：上一首/下一首/暂停/拖动全部走 hook。汽水音乐走 PlayerCap 已打开的 inspector 的 queue / player 服务（`playNext` / `playPrevious` / `resume` / `suspend` / `seekSeconds`）；其它平台在 PlayerCap 中只读，控制为无操作。系统媒体（SMTC）已整体删除，不再有任何 SMTC 回退。
 
 ### 界面与交互
 - 前端切换为 Lite 2.3.5 构建产物：移除电台墙，启动直接进播放页；无歌时只保留静态提示「请使用任意音乐播放器播放音乐」——已删除 10 秒自动唤起、原生连续点播放、把窗口拉回前台、「进入后自动拉起播放」和固定唤醒等入口。
 - 设置搜索按分区索引定位；统一折叠/页签/弹层动画；滑杆竖直防误触；统一开关样式。
 - 六种界面语言（简体中文、简体喵文、繁體中文、English、Bahasa Indonesia、Tiếng Việt）；「关于」页的版本标记显示为 Windows 原生版。
-- 新的歌词匹配窗口：逐字/翻译徽标、封面异步补齐、时间轴偏移、手动匹配、歌词过滤窗口。
+- 「歌词」页签只显示 PlayerCap hook 来源与时间轴偏移；在线搜歌/手动匹配/歌词 API 已移除，「歌词 API」设置项与搜索索引条目已删除。点击播放画面不再隐藏鼠标指针（界面仍可点击空白收起）。
 
-### 歌词
-- 新增 **汽水音乐（Qishui）** 音源与 QRC 逐字解码（DES/DESede）；更新搜索匹配打分、候选排序和缓存格式（v5）。
-- 手动搜歌词返回真实封面：优先用初叶 Meting API 查询，未命中时用音源自带图或本地生成渐变占位图；`done` / `coversPending` 与页面 2.3.5 一致逐张更新。
-- 歌词原始文档 `lyricRaw`、原生歌词过滤 `setLyricFilter`、重新匹配 `retryLyric` 已接入；文档带 `trackKey`。
+### 歌词（hook-only）
+- 歌词只来自 PlayerCap hook：逐字、翻译、音译随 `all_lyrics / lyric_update` 推送；2.5 秒宽限后仍未到就显示「未找到歌词」，不再启动在线歌词 API 匹配。
+- 删除「歌词 API」功能：设置里的歌词 API 开关/模式、歌词 Tab 的接收模式与手动匹配入口、设置搜索索引条目一并移除。歌词时间轴偏移仍可保留。
+- 删除 Windows 系统媒体（SMTC）功能：鼠标移出、无 PlayerCap 或连接断开时没有曲目/进度回落，也不再启动 PowerShell SMTC 轮询。`server/ps` 的 SMTC 脚本不再随安装包分发。
 
 ### 模组与文件管理
 - 模组市场对齐 2.3.5：官方站/镜像探测并在失败时回退、缓存最新目录、搜索/筛选/更新提示所需字段保持完整。
@@ -76,19 +76,19 @@ Windows 版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 
 - 接入 2.3.5 的 AI 主题云端缓存（`api.folia-ce.cn`）：按 `md5("v1\ntheme\n\n歌名\n歌手")` 精确查询、按歌词高亮词匹配候选、上传生成结果、延迟检测；本地持久化最近 40 条预热缓存。
 - AI 客户端对齐 2.3.5：默认 `https://api.openai.com/v1` / `gpt-4o-mini`，空白 API Key 保留旧值，`max_tokens=8192`，`temperature=0.7`，兼容 content 数组/Responses API 返回与错误信息。
 
-### 内置 PlayerCap（hook 优先）
+### 内置 PlayerCap（hook-only）
 - **PlayerCap v4.0.11 已随安装包内置**（`playerCap/`；MIT，见 `third_party/PlayerCap/THIRD_PARTY_NOTICES.md`）。首次启动弹一次启用确认（`playerCapConsent`）；同意后在后台自动启动（默认只监听 `127.0.0.1:8765`，`-addr` 覆盖配置里的 0.0.0.0）。**退出应用时默认保留 PlayerCap 服务**（`playerCapKeepRunning` 默认 true，下次启动秒接；设为 false 才在退出时结束进程树）；如果本机已有外部 PlayerCap 或上次的进程还在启动中就等待/复用，不重复拉起。支持 `FOLIA_PLAYERCAP_AUTOSTART=0` 禁用、`FOLIA_PLAYERCAP_HOST`/`playerCapHost` 改地址。
 - 为避免工作区受限 ACL 影响，PlayerCap 会先把程序与资源复制到 `%TEMP%\Folia-Lite-Win\PlayerCap` 再启动；`FOLIA_PLAYERCAP_EXE` 可指向一个已在可运行位置的外部副本。PlayerCap 仍会按其上游默认设置显示约 10 秒隐私提示（写入日志末尾）、检查更新并上报匿名统计/崩溃诊断；它可能重启正在运行的汽水音乐等播放器以接入调试端口。部分播放器需要以管理员身份运行 Folia-Lite 才能读取内存。
-- **优先用 hook 取歌词**：PlayerCap 提供当前曲目时，先等它的 `all_lyrics`（2.5 秒宽限，显示「歌词加载中…」）；有逐字/翻译/音译就直接显示，hook 明确返回空歌词或超时才启动在线歌词匹配（网络兜底）。修复了汽水直播切歌时 `all_lyrics` 先于 `song_info_update` 到达导致歌词/时长/进度被清空的问题。
-- 在线时，播放进度、歌名/歌手、逐字歌词、翻译、音译与封面前端映射均来自 PlayerCap；逐字时间采用 `play_time` 基准（已含 PlayerCap 偏移），不再重复叠加。PlayerCap 断开/未运行时自动退回 SMTC + 在线匹配，重连后恢复。
+- **只用 hook 取歌词**：PlayerCap 提供当前曲目时，等它的 `all_lyrics`（2.5 秒宽限，显示「PlayerCap · 歌词加载中…」）；有逐字/翻译/音译就直接显示，没有就显示「未找到歌词」，**不启动在线歌词匹配**。修复了汽水直播切歌时 `all_lyrics` 先于 `song_info_update` 到达导致歌词/时长/进度被清空的问题。
+- 曲目、播放进度、歌名/歌手、逐字歌词、翻译、音译与封面前端映射全部来自 PlayerCap；逐字时间采用 `play_time` 基准（已含 PlayerCap 偏移），不再重复叠加。PlayerCap 断开/未运行时就是空状态（不回退 SMTC/在线歌词），重连后自动恢复。
 - **频谱**：连接 PlayerCap 的 `/audio-ws`（约 25fps 二进制频谱帧），转换为 64 段 `window.__foliaSpectrum` 数据供可视化/模组使用；首次使用且从未配置过频谱来源时自动设为「系统音频 · PlayerCap 实时频谱」。手动切到文件/麦克风/内置模拟时不会被 hook 帧覆盖。
-- **播放控制/跳转**：PlayerCap v4.0.11 本身没有控制/seek 接口（官方 OpenAPI 只有读取端点）。汽水音乐的 SMTC `TryChangePlaybackPositionAsync` 会跳回 0 秒，因此汽水会话下改用 PlayerCap 已打开的 Node inspector（127.0.0.1:9229）调用汽水自己的 `player.seekSeconds / resume / suspend` 以及 `queue.playNext / playPrevious`（`SodaTransport.cs`）；播放/暂停/切歌和 seek 都不再等 SMTC，seek 失败时宁可不动也不回退 SMTC（避免回到第 1 秒）。其它播放器仍走 Windows SMTC；如果 PlayerCap 尚未接上但 SMTC 来源是汽水，也先走 inspector。
+- **播放控制/跳转（全部走 hook）**：PlayerCap v4.0.11 没有控制/seek 接口（OpenAPI 只有读取端点），但汽水音乐可以通过 PlayerCap 已打开的 Node inspector（127.0.0.1:9229）调用它自己的 `player.seekSeconds / resume / suspend` 与 `queue.playNext / playPrevious`（`SodaTransport.cs`）。上一首/下一首/暂停/拖动只走这条 hook 通道；其它平台只读，控制按钮不做任何事。系统媒体（SMTC）与 SMTC 回退均已删除。
 
 ### 多端同步（Folia Link 0.3.0+）
 - Windows 版现在可当 **被控端** 或 **控制端**（设置 → 多端同步；默认「KT 版」不启动服务）。
-- 被控端：UDP 45870 发现、HTTP 45871–45880 自动选端口、二维码/6 位码配对（5 分钟、限速、私有网段校验、可撤销 token）、权限开关、样式/主题覆盖、歌词回写；页面以宿主代理方式推送本机样式与主题。当前曲目/单条队列/歌词来自系统媒体（SMTC）和歌词服务。
-- 控制端：UDP+HTTP 扫描设备、选择设备、6 位码配对/重连、接受歌词/主题开关；接管播放控制（播放/暂停/切歌/跳转）、队列显示、远端歌词/封面、主题跟随、样式回写与音量；`/api/ack` 回执。
-- 受 Windows SMTC 能力限制：循环、喜欢、队列点播、打乱、音量等远控命令会按被控端 capabilities 如实标为不支持；队列只反映当前系统会话（单条）。二维码图片选择（相册/剪贴板）在 Windows 未实现，请用扫描到的设备列表 + 6 位码；设置页会显示被控端二维码供其它手机/电脑扫描。
+- 被控端：UDP 45870 发现、HTTP 45871–45880 自动选端口、二维码/6 位码配对（5 分钟、限速、私有网段校验、可撤销 token）、权限开关、样式/主题覆盖、歌词回写；页面以宿主代理方式推送本机样式与主题。当前曲目/单条队列/歌词来自 PlayerCap hook。
+- 控制端：UDP+HTTP 扫描设备、选择设备、6 位码配对/重连、接受歌词/主题开关；接管播放控制（播放/暂停/切歌/跳转；被控端为 hook-only，仅汽水音乐可执行，其它平台只读）、队列显示、远端歌词/封面、主题跟随、样式回写与音量；`/api/ack` 回执。
+- 受 hook-only 能力限制：控制只有汽水音乐 inspector 支持（上一首/下一首/暂停/拖动）；循环、喜欢、队列点播、打乱、音量等远控命令会按被控端 capabilities 如实标为不支持；队列只反映 PlayerCap 的当前曲目（单条）。二维码图片选择（相册/剪贴板）在 Windows 未实现，请用扫描到的设备列表 + 6 位码；设置页会显示被控端二维码供其它手机/电脑扫描。
 
 ### 其它
 - Windows 更新默认读取本仓库 GitHub Releases API（`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`，只检测稳定版，不检测预发布/测试版；不会读取 Android APK 更新源）；`main/update.json` 是同内容的静态备用清单。可用环境变量 `FOLIA_UPDATE_MANIFEST_URL` 或 `settings.json` 的 `updateManifestUrl` 覆盖。下载页/更新弹窗走本仓库 Releases。
@@ -98,17 +98,17 @@ Windows 版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 
 
 | 功能 | 实现 |
 | --- | --- |
-| 播放页 / 面板 / 胶囊 / 歌词匹配窗口 | Lite 2.3.5 前端构建产物（`webdist`） |
-| 系统正在播放（标题/歌手/专辑/时长/封面/进度/播放/暂停/切歌/跳转） | C# 调 SMTC（PowerShell 轮询 Windows.Media.Control） |
-| 歌词搜索与匹配（网易云 / QQ / 酷狗 / 汽水 / LRCLIB / AMLL 逐字兜底） | C# 移植，含 KRC/QRC 解码、逐字、翻译、封面、过滤、缓存 |
+| 播放页 / 面板 / 胶囊 | Lite 2.3.5 前端构建产物（`webdist`） |
+| 当前播放（标题/歌手/专辑/时长/封面/进度/播放状态） | 仅内置 PlayerCap hook；无 SMTC、无歌词 API、无在线歌词兜底 |
+| 歌词（逐字 / 翻译 / 音译） | 仅 PlayerCap hook；旧在线歌词匹配与「歌词 API」设置已移除 |
 | 歌词样式 / 动画 / 背景 / 字幕 / 帧率 / 界面缩放 | 前端设置，localStorage；缩放默认 100% |
-| 外部播放器歌词/进度/频谱（汽水音乐等） | 内置 PlayerCap v4.0.11；hook 优先、2.5 秒后网络兜底；`/audio-ws` 频谱；汽水 seek/播放暂停走其 inspector，其它 SMTC |
+| 外部播放器歌词/进度/频谱（汽水音乐等） | 内置 PlayerCap v4.0.11，hook-only；`/audio-ws` 频谱；汽水控制走 inspector，其它平台只读 |
 | 模组（安装、启停、zip 导入、市场搜索、SHA-256 校验、文件管理） | C# |
 | AI 主题 + 云端缓存 | C# |
 | 多端同步（被控端 / 控制端） | C# 原生 LAN v2 协议 |
 | 字体 / 视频 / 图片 / 频谱音频选择 | C# 文件对话框 + 资源拦截路由 |
 | 播放页透明背景 / 妙控窗 / 壁纸模式 / 托盘 / 点击穿透 / 窗口置顶 | 上游 UI：主窗口透明底、RemoteControlApp、WorkerW；WindowControls 标题栏 |
-| 状态栏歌词 / 锁屏 / 歌词 API / Android 应用过滤 | ⛔ Android 专属，接口返回无害值/不可用 |
+| 状态栏歌词 / 锁屏 / Android 应用过滤 | ⛔ Android 专属，接口返回无害值/不可用；「歌词 API」功能已删除 |
 | 智能动感（Folia 舞台节拍） | ⛔ Windows 无 Folia 桥接，返回不可用 |
 
 ## 结构
@@ -120,14 +120,14 @@ shell/shim.js            把宿主对象包装成 window.FoliaNative（与安卓
 shell/build.ps1          编译外壳、拷贝资源、生成单文件安装包 exe
 shell/native/
   NativeBridge.cs        [ComVisible] 的桥：state/lyric/control/... 全部方法
-  Media.cs               SMTC 轮询、进度外推、封面
-  LyricsManager.cs       自动匹配、手动搜索、原始/过滤歌词、重试
-  LyricsSources.cs       网易云 / QQ / 酷狗 / 汽水 / LRCLIB / AMLL + 匹配打分
+  Media.cs               hook-only 播放适配器（PlayerCap → 状态/LAN；无 SMTC）
+  LyricsManager.cs       旧在线歌词匹配（hook-only 后自动匹配不再调用）
+  LyricsSources.cs       旧在线歌词源（保留代码，hook-only 不使用）
   LyricsParser.cs        LRC / 逐字 LRC / YRC / KRC / QRC / TTML
   PlayerCapClient.cs     通用外部播放器接入：WebSocket 事件 → 逐字歌词/进度/封面
   PlayerCapRunner.cs     内置 PlayerCap：一次性同意、暂存到 TEMP、启动/退出
   PlayerCapAudio.cs      /audio-ws 频谱帧 → __foliaSpectrum
-  SodaTransport.cs       汽水 inspector 控制/seek/上下曲（其它播放器 SMTC）
+  SodaTransport.cs       汽水 inspector 控制/seek/上下曲（仅 hook 控制）
   TrayController.cs      系统托盘菜单
   WallpaperHost.cs       壁纸模式 WorkerW 挂载
   OverlayWindow.cs       旧的全屏悬浮窗（已停用，不再创建）
@@ -185,11 +185,11 @@ powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 - 只支持 Windows 10 1809+ / Windows 11；需要 WebView2 运行时（向导会引导安装）。
 - 没有代码签名，首次运行可能被 SmartScreen 提示「更多信息 → 仍要运行」。
 - 网易云搜索接口对部分网络会返回「操作频繁」；这时 QQ / 酷狗 / 汽水 / LRCLIB 仍能匹配（酷狗/汽水常给逐字歌词）。
-- SMTC 只能拿到当前会话，没有播放器完整队列；上一首/下一首走系统媒体键。多端同步被控端也只提供当前曲目（单条队列），队列点播/打乱不可用。
-- 状态栏歌词 / 锁屏 / 歌词 API / Android 应用过滤 / 旧「悬浮窗与唤醒」设置仍是 Android 专属，Windows 上已隐藏/不会生效。
+- hook-only 只提供 PlayerCap 的当前曲目，没有完整播放器队列；上一首/下一首仅汽水音乐通过 hook 控制可用。多端同步被控端也只提供当前曲目（单条队列），队列点播/打乱不可用。
+- 状态栏歌词 / 锁屏 / Android 应用过滤 / 旧「悬浮窗与唤醒」设置仍是 Android 专属，Windows 上已隐藏/不会生效；「歌词 API」功能已从 Windows 版删除。
 - 「播放页透明背景」是主窗口透明（不是另开窗口）：透明色键下可见内容仍可点，透明区域也会接住点击；要点击穿透请配「主窗口点击穿透（锁定）」。Wayland/远程桌面等合成器不支持时可能看不到透明。壁纸模式与透明背景组合未做完整验证。
 - 壁纸模式在 Win10 classic WorkerW 上实测；Win11 24H2 的 raised/Progman 兜底只写了代码未实测，Explorer 重启后需重新开启壁纸模式。
-- PlayerCap v4.0.11 已内置；它没有播放控制/seek API，汽水之外的控制/跳转仍走 Windows SMTC，部分播放器可能能力有限。首次启用确认后会按其默认设置检查更新、上报匿名统计与崩溃诊断（见 `third_party/PlayerCap/THIRD_PARTY_NOTICES.md`），部分播放器需要管理员权限；首次运行还会显示约 10 秒隐私倒计时。PlayerCap 在 `%TEMP%\Folia-Lite-Win\PlayerCap` 的运行时副本会随它自己的自动更新升级，下次启动只有在包内版本更高时才会覆盖。
+- PlayerCap v4.0.11 已内置；它没有播放控制/seek API，只有汽水音乐通过其 inspector 的 hook 控制；其它平台只读（不会回退 Windows SMTC）。首次启用确认后会按其默认设置检查更新、上报匿名统计与崩溃诊断（见 `third_party/PlayerCap/THIRD_PARTY_NOTICES.md`），部分播放器需要管理员权限；首次运行还会显示约 10 秒隐私倒计时。PlayerCap 在 `%TEMP%\Folia-Lite-Win\PlayerCap` 的运行时副本会随它自己的自动更新升级，下次启动只有在包内版本更高时才会覆盖。
 - PlayerCap 的 `play_time` 已含它自身为播放器调的偏移，Lite 设置里的时间轴偏移仍会叠加；远程封面只在 PlayerCap 提供 `cover_base64` 或 https 封面 URL 时显示。
 - 顶部自绘标题栏按钮默认只在鼠标移到窗口顶部时出现（与上游一致）；点击穿透时右上热点会临时恢复可交互，露出解锁按钮。多屏/高 DPI 下标题栏与热点仅按主屏/100% 标定过。
 - 多端同步暂不支持在 Windows 控制端选择二维码图片或扫描二维码；请用扫描到的设备列表 + 6 位配对码，设置页可显示被控端二维码。

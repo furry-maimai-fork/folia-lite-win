@@ -1,1 +1,0 @@
-export{WebGLRenderer}from"./lib-DM_wgcjX.js";
