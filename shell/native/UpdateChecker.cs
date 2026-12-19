@@ -4,7 +4,7 @@
 // 为什么不是直接照搬 Android 的 GitHub Releases 检查：
 //  - Android 版默认查 BuildConfig.UPDATE_REPO 的 latest release 并优先挑 .apk 资源；
 //    Windows 用户拿到 APK 毫无意义，弹「有新版本」再让人下载 APK 是错误引导。
-//  - 默认清单固定在新仓库 main 分支的 update.json（公测版也生效，不依赖 latest 排除预发布）；
+//  - 默认读本仓库 GitHub Releases API 的列表（含预发布公测版，不依赖 latest 排除预发布）；
 //    下载地址指向本仓库 Releases 的 Windows 安装包。
 //
 // 可用环境变量或 settings.json 覆盖清单：
@@ -41,7 +41,10 @@ namespace FoliaLite.Native
         public const string ManifestSetting = "updateManifestUrl";
         public const string ProjectUrl = "https://github.com/furry-maimai-fork/folia-lite-win";
         public const string ReleasesUrl = ProjectUrl + "/releases";
-        public const string DefaultManifestUrl = "https://raw.githubusercontent.com/furry-maimai-fork/folia-lite-win/main/update.json";
+        // GitHub /releases 列表：包含预发布（公测版），比 /releases/latest 和 raw.githubusercontent 更可靠。
+        public const string DefaultManifestUrl = "https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases?per_page=10";
+        // 备用静态清单（fastly.jsdelivr / 自定义 manifest 可指向它）。
+        public const string StaticManifestUrl = "https://raw.githubusercontent.com/furry-maimai-fork/folia-lite-win/main/update.json";
         private static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(5);
         private const int TimeoutMs = 12000;
         private static readonly Regex VersionDigits = new Regex("\\d+", RegexOptions.Compiled);
@@ -177,8 +180,24 @@ namespace FoliaLite.Native
             var text = HttpGet(manifestUrl);
             if (text == null) return null;
             var json = Json.ParseObject(text);
-            if (json == null) return null;
+            if (json != null) return ParseRelease(json);
+            // GitHub /releases 返回数组：从新到旧挑第一个非 draft、带 Windows 资源的 release。
+            var list = Json.ParseArray(text);
+            if (list != null)
+            {
+                foreach (var raw in list)
+                {
+                    var item = raw as Dictionary<string, object>;
+                    if (item == null || Json.Flag(item, "draft", false)) continue;
+                    var info = ParseRelease(item);
+                    if (info != null) return info;
+                }
+            }
+            return null;
+        }
 
+        private ReleaseInfo ParseRelease(Dictionary<string, object> json)
+        {
             var version = NormalizeVersion(Json.Str(json, "version"));
             if (version.Length == 0) version = NormalizeVersion(Json.Str(json, "tag_name"));
             if (version.Length == 0) return null;
