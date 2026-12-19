@@ -1,0 +1,1 @@
+export{BitmapFont}from"./lib-DM_wgcjX.js";

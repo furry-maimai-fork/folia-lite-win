@@ -758,7 +758,7 @@ index da38333..2433727 100644
      const typography = useTypographySettingsStore(useShallow(state => ({
          lyricsFontScale: state.lyricsFontScale,
 diff --git a/web/src/panel/LiteAboutTab.tsx b/web/src/panel/LiteAboutTab.tsx
-index 13e83a7..04f50a3 100644
+index 13e83a7..8084e1c 100644
 --- a/web/src/panel/LiteAboutTab.tsx
 +++ b/web/src/panel/LiteAboutTab.tsx
 @@ -14,8 +14,8 @@ import { lt, ltp } from '../i18n/liteT';
@@ -786,7 +786,7 @@ index 13e83a7..04f50a3 100644
                      <div className="text-base font-semibold leading-6">Folia-Lite</div>
                      <div className="mt-0.5 text-xs text-[color:var(--st-t3)]">
 -                        {version ? `v${version}` : 'v1.0.7'} · {geckoBuild ? lt("auto.d2e08c7e8e", "Gecko 内核版") : lt("auto.72d3efd8c5", "Android 精简版")}
-+                        {version ? `v${version}` : 'v0.0.1'} · {geckoBuild ? lt("auto.d2e08c7e8e", "Gecko 内核版") : lt("auto.72d3efd8c5", "Android 精简版")}{version === '0.0.1' ? ' · 公测版' : ''}
++                        {version ? `v${version}` : 'v0.0.1'} · {geckoBuild ? lt("auto.d2e08c7e8e", "Gecko 内核版") : lt("auto.72d3efd8c5", "Android 精简版")}
                      </div>
                  </div>
              </div>

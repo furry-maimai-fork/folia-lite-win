@@ -1,6 +1,6 @@
 # Folia-Lite · Windows 版（原生）
 
-> **Windows 公测版 0.0.1**（基于 Folia-Lite 2.3.5）
+> **Windows 版 0.0.1**（基于 Folia-Lite 2.3.5）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
 Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.5 的前端构建产物，系统媒体、歌词匹配、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
@@ -11,20 +11,20 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.zip` 并解压（SHA-256：`0ccabe205e42ef35de062df46cb09080daac10389d0b51cb6b5fccc0ed8ad1f4`）。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.zip` 并解压（SHA-256：`0fc8a8b891510e67711c945fd3455b6658409b84f8d3141bd87007ffa1dfc767`）。
 2. 双击 `Setup.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
 
 ## 更新检查与下载
-- 默认更新清单：`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases?per_page=10`；应用会在启动/进入「关于」时检查，有新版本时更新弹窗的下载按钮打开本仓库 Releases 的 Windows 安装包。
+- 默认更新清单：`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`；应用会在启动/进入「关于」时检查，有新版本时更新弹窗的下载按钮打开本仓库 Releases 的 Windows 安装包。
 - 可用环境变量 `FOLIA_UPDATE_MANIFEST_URL` 或 `settings.json` 的 `updateManifestUrl` 指向自己的清单；不会读取 Android APK 更新源。
 - 「关于」页的「本版本仓库」与「下载页」都指向 <https://github.com/furry-maimai-fork/folia-lite-win>。
 
 ## 支持的音乐平台
 
-Windows 公测版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 PlayerCap v4.0.11）、**播放控制**（Windows SMTC，汽水音乐走自己的 inspector）、以及不依赖 hook 的**在线歌词匹配**。
+Windows 版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（内置 PlayerCap v4.0.11）、**播放控制**（Windows SMTC，汽水音乐走自己的 inspector）、以及不依赖 hook 的**在线歌词匹配**。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ Windows 公测版 0.0.1 的播放器能力分三层：**歌词/进度 hook**（�
 - 受 Windows SMTC 能力限制：循环、喜欢、队列点播、打乱、音量等远控命令会按被控端 capabilities 如实标为不支持；队列只反映当前系统会话（单条）。二维码图片选择（相册/剪贴板）在 Windows 未实现，请用扫描到的设备列表 + 6 位码；设置页会显示被控端二维码供其它手机/电脑扫描。
 
 ### 其它
-- Windows 更新默认读取本仓库 GitHub Releases API（`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases?per_page=10`，包含预发布公测版；不会读取 Android APK 更新源）；`main/update.json` 是同内容的静态备用清单。可用环境变量 `FOLIA_UPDATE_MANIFEST_URL` 或 `settings.json` 的 `updateManifestUrl` 覆盖。下载页/更新弹窗走本仓库 Releases。
+- Windows 更新默认读取本仓库 GitHub Releases API（`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`，只检测稳定版，不检测预发布/测试版；不会读取 Android APK 更新源）；`main/update.json` 是同内容的静态备用清单。可用环境变量 `FOLIA_UPDATE_MANIFEST_URL` 或 `settings.json` 的 `updateManifestUrl` 覆盖。下载页/更新弹窗走本仓库 Releases。
 - AI 云缓存端点可用 `FOLIA_AI_CLOUD_BASE_URL` 覆盖（默认 `https://api.folia-ce.cn`）。
 
 ## 已实现
@@ -193,7 +193,7 @@ powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 - PlayerCap 的 `play_time` 已含它自身为播放器调的偏移，Lite 设置里的时间轴偏移仍会叠加；远程封面只在 PlayerCap 提供 `cover_base64` 或 https 封面 URL 时显示。
 - 顶部自绘标题栏按钮默认只在鼠标移到窗口顶部时出现（与上游一致）；点击穿透时右上热点会临时恢复可交互，露出解锁按钮。多屏/高 DPI 下标题栏与热点仅按主屏/100% 标定过。
 - 多端同步暂不支持在 Windows 控制端选择二维码图片或扫描二维码；请用扫描到的设备列表 + 6 位配对码，设置页可显示被控端二维码。
-- 更新检查默认读取本仓库 GitHub Releases API（含预发布）；`main/update.json` 是静态备用清单。离线或无网络时「关于」页会提示「检查更新失败」。可用 `FOLIA_UPDATE_MANIFEST_URL` 或 `updateManifestUrl` 覆盖，不会读取 Android 发布源。下载页打开本仓库 Releases。
+- 更新检查默认读取本仓库 GitHub Releases API（只检测稳定版）；`main/update.json` 是静态备用清单。离线或无网络时「关于」页会提示「检查更新失败」。可用 `FOLIA_UPDATE_MANIFEST_URL` 或 `updateManifestUrl` 覆盖，不会读取 Android 发布源。下载页打开本仓库 Releases。
 - 手动选择的歌词在重启后由缓存继续生效（缓存 v5），但 `manual` 标记不再保持；旧 1.2.2 歌词缓存会自动失效并重新匹配。
 - AI 主题无 multi-WebView 请求去重（Windows 有主界面/妙控窗等多个 WebView）；极慢的 AI 端点可能要等前端超时或 600 秒网络超时。
 

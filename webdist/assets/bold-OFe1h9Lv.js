@@ -1,0 +1,1 @@
+import{la as e}from"./index-BmZHM5WV.js";var t={name:`bold`,size:24,node:[[`path`,{d:`M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8`,key:`mg9rjx`}]]};t.node;var n=e(t);export{t as __iconData,n as default};

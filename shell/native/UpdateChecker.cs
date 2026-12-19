@@ -4,7 +4,7 @@
 // 为什么不是直接照搬 Android 的 GitHub Releases 检查：
 //  - Android 版默认查 BuildConfig.UPDATE_REPO 的 latest release 并优先挑 .apk 资源；
 //    Windows 用户拿到 APK 毫无意义，弹「有新版本」再让人下载 APK 是错误引导。
-//  - 默认读本仓库 GitHub Releases API 的列表（含预发布公测版，不依赖 latest 排除预发布）；
+//  - 默认读本仓库 /releases/latest：只检测稳定 release，不检测预发布/测试版；
 //    下载地址指向本仓库 Releases 的 Windows 安装包。
 //
 // 可用环境变量或 settings.json 覆盖清单：
@@ -41,8 +41,8 @@ namespace FoliaLite.Native
         public const string ManifestSetting = "updateManifestUrl";
         public const string ProjectUrl = "https://github.com/furry-maimai-fork/folia-lite-win";
         public const string ReleasesUrl = ProjectUrl + "/releases";
-        // GitHub /releases 列表：包含预发布（公测版），比 /releases/latest 和 raw.githubusercontent 更可靠。
-        public const string DefaultManifestUrl = "https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases?per_page=10";
+        // 只检测稳定 Release：GitHub /releases/latest 会自动排除 pre-release / draft。
+        public const string DefaultManifestUrl = "https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest";
         // 备用静态清单：GitHub API 被限流/不可达时再从 jsDelivr 读 main/update.json。
         public const string StaticManifestUrl = "https://fastly.jsdelivr.net/gh/furry-maimai-fork/folia-lite-win@main/update.json";
         private static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(5);

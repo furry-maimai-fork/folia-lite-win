@@ -1,0 +1,1 @@
+import{la as e}from"./index-BmZHM5WV.js";var t={name:`circle-small`,size:24,node:[[`circle`,{cx:`12`,cy:`12`,r:`6`,key:`1vlfrh`}]]};t.node;var n=e(t);export{t as __iconData,n as default};

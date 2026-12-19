@@ -1,0 +1,1 @@
+import{la as e}from"./index-BmZHM5WV.js";var t={name:`user-round-minus`,size:24,node:[[`path`,{d:`M2 21a8 8 0 0 1 13.292-6`,key:`bjp14o`}],[`circle`,{cx:`10`,cy:`8`,r:`5`,key:`o932ke`}],[`path`,{d:`M22 19h-6`,key:`vcuq98`}]],aliases:[`user-minus-2`]};t.node;var n=e(t);export{t as __iconData,n as default};

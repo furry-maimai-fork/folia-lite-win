@@ -1,12 +1,12 @@
-# Folia-Lite Windows 公测版 0.0.1
+# Folia-Lite Windows 0.0.1
 
-第一版公开测试版，基于 Folia-Lite 2.3.5 的前端构建 + Windows 原生 C#/WebView2 外壳。
+首个 Windows 版本，基于 Folia-Lite 2.3.5 的前端构建 + Windows 原生 C#/WebView2 外壳。
 
 ## 下载与安装
 
 - 下载 `Folia-Lite-Win-Setup-v0.0.1.zip`，解压后双击 `Setup.exe`。
 - 默认装到 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限；首次运行需要 WebView2 运行时（安装向导可引导安装）。
-- ZIP SHA-256：`0ccabe205e42ef35de062df46cb09080daac10389d0b51cb6b5fccc0ed8ad1f4`
+- ZIP SHA-256：`0fc8a8b891510e67711c945fd3455b6658409b84f8d3141bd87007ffa1dfc767`
 
 ## 本次内容
 
@@ -16,7 +16,7 @@
 - **内置 PlayerCap v4.0.11**：hook 优先歌词（逐字/翻译/音译，2.5 秒后网络兜底）、`/audio-ws` 频谱；退出后默认保留服务，下次启动快速重连。
 - **汽水音乐控制**：播放/暂停、上一首/下一首、拖动进度走汽水自己的 inspector；不再出现拖动后回到第 1 秒。
 - **安卓版图标**：应用 exe / 安装器 / 托盘 / favicon 统一使用手机版 Folia-Lite 的启动图标。
-- **更新检查**：默认读取 `https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases?per_page=10`；关于页仓库地址指向本仓库。
+- **更新检查**：默认读取 `https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`；关于页仓库地址指向本仓库。
 
 ## 支持的音乐平台
 
@@ -35,9 +35,9 @@
 
 除汽水外的控制/seek 使用 Windows 系统媒体会话（SMTC），部分播放器可能不支持或延迟较高；逐字/翻译/音译能力由 PlayerCap 的接入方式决定，QQ 音乐/酷狗等内存读取型接入可能需要以管理员身份运行 Folia-Lite。不启用 hook 时，在线歌词匹配仍覆盖网易云 / QQ / 酷狗 / 汽水 / LRCLIB / AMLL 逐字兜底。
 
-## 公测须知
+## 注意事项
 
-- 0.0.1 是公测版，且没有代码签名：首次运行/安装可能被 SmartScreen 拦截，请选择「更多信息 → 仍要运行」。
+- 0.0.1 是首个 Windows 版本，且没有代码签名：首次运行/安装可能被 SmartScreen 拦截，请选择「更多信息 → 仍要运行」。
 - PlayerCap 为独立第三方（MIT）：首次启动会显示约 10 秒隐私提示，默认检查更新并上报匿名统计/崩溃诊断；可能重启汽水音乐等播放器以接入。详见包内 `playerCap/THIRD_PARTY_NOTICES.md`。
 - 首次冷启动可能受 PlayerCap 启动耗时影响；之后服务常驻会快很多。
 - 壁纸模式与透明背景的组合、Win11 WorkerW 兜底尚未完整验证。
