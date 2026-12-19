@@ -6,7 +6,7 @@
 
 - 下载 `Folia-Lite-Win-Setup-v0.0.1.zip`，解压后双击 `Setup.exe`。
 - 默认装到 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限；首次运行需要 WebView2 运行时（安装向导可引导安装）。
-- ZIP SHA-256：`28917149a895028d2b1800f045f00826859a69c0b7975283820d986c286413ba`
+- ZIP SHA-256：`0ccabe205e42ef35de062df46cb09080daac10389d0b51cb6b5fccc0ed8ad1f4`
 
 ## 本次内容
 

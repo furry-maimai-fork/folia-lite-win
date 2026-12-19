@@ -43,8 +43,8 @@ namespace FoliaLite.Native
         public const string ReleasesUrl = ProjectUrl + "/releases";
         // GitHub /releases 列表：包含预发布（公测版），比 /releases/latest 和 raw.githubusercontent 更可靠。
         public const string DefaultManifestUrl = "https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases?per_page=10";
-        // 备用静态清单（fastly.jsdelivr / 自定义 manifest 可指向它）。
-        public const string StaticManifestUrl = "https://raw.githubusercontent.com/furry-maimai-fork/folia-lite-win/main/update.json";
+        // 备用静态清单：GitHub API 被限流/不可达时再从 jsDelivr 读 main/update.json。
+        public const string StaticManifestUrl = "https://fastly.jsdelivr.net/gh/furry-maimai-fork/folia-lite-win@main/update.json";
         private static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(5);
         private const int TimeoutMs = 12000;
         private static readonly Regex VersionDigits = new Regex("\\d+", RegexOptions.Compiled);
@@ -147,6 +147,11 @@ namespace FoliaLite.Native
             try
             {
                 var info = FetchRelease(manifest);
+                if (info == null && string.Equals(manifest, DefaultManifestUrl, StringComparison.Ordinal))
+                {
+                    // GitHub API 偶尔会断开/限流；默认地址失败时用 jsDelivr 上的静态清单兜底。
+                    info = FetchRelease(StaticManifestUrl);
+                }
                 if (info == null)
                 {
                     error = "检查失败";
@@ -290,6 +295,9 @@ namespace FoliaLite.Native
                 request.ReadWriteTimeout = TimeoutMs;
                 request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
                 request.AllowAutoRedirect = true;
+                // 不走系统代理、不复用连接：GitHub API 在 winhttp 默认连接池下容易握手中断。
+                request.Proxy = null;
+                request.KeepAlive = false;
                 using (var response = (HttpWebResponse)request.GetResponse())
                 {
                     if ((int)response.StatusCode < 200 || (int)response.StatusCode > 299) return null;

@@ -11,7 +11,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.zip` 并解压（SHA-256：`28917149a895028d2b1800f045f00826859a69c0b7975283820d986c286413ba`）。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.1.zip` 并解压（SHA-256：`0ccabe205e42ef35de062df46cb09080daac10389d0b51cb6b5fccc0ed8ad1f4`）。
 2. 双击 `Setup.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
