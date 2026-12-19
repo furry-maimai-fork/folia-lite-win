@@ -13,15 +13,16 @@ This Windows package bundles the unmodified official release of **Metabox-Nexus-
 
 Folia-Lite-Win starts this executable as a local-only (`-addr 127.0.0.1:8765`) background service after a one-time
 consent prompt (`settings.json` → `playerCapConsent`). If the user declines, or if no bundled exe is present, Folia-Lite
-keeps using Windows SMTC + online lyrics. By default the managed PlayerCap service is left running when Folia-Lite exits so
+shows no track/lyrics (there is no Windows SMTC or online-lyrics fallback). By default the managed PlayerCap service is left running when Folia-Lite exits so
 the next launch can reconnect immediately (`settings.json` → `playerCapKeepRunning: false` restores stop-on-exit).
 An externally started or still-starting PlayerCap is reused and left running; a second instance is not launched.
 
 The service is queried at `127.0.0.1:8765` (override with `FOLIA_PLAYERCAP_HOST` or settings `playerCapHost`).
 Folia-Lite uses its `/service-status`, `/ws` and `/audio-ws` endpoints for lyrics, lyric timing, playback state and
-spectrum data. PlayerCap v4.0.11 does **not** expose playback-control or seek endpoints; for SodaMusic, Folia-Lite uses
-the Node inspector opened by PlayerCap to call the player's own `seekSeconds`, `resume`, `suspend` and queue methods
-(`playNext`, `playPrevious`). Other players' controls still go through Windows media-session APIs.
+spectrum data. PlayerCap v4.0.11 does **not** expose playback-control or seek endpoints. Folia-Lite reuses the debug
+channels PlayerCap already opens: for SodaMusic its Node inspector (9229: `seekSeconds`, `resume`, `suspend`, queue
+`playNext`/`playPrevious`), and for NetEase Cloud Music its renderer CDP (9222: click the player bar and set the
+progress range). Other players are read-only; Folia-Lite uses no Windows SMTC or online-lyrics fallback.
 
 ## Privacy and updates (important)
 

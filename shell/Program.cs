@@ -22,7 +22,7 @@ namespace FoliaLite
 {
     internal static class Program
     {
-        internal const string AppVersion = "0.0.2";
+        internal const string AppVersion = "0.0.3";
 
         [STAThread]
         private static void Main(string[] args)
@@ -172,13 +172,14 @@ namespace FoliaLite
             var updateChecker = new UpdateChecker(settings, Program.AppVersion);
             playerCap = new PlayerCapClient(settings, appData, Log);
             var sodaTransport = new SodaTransport(Log);
-            media = new MediaService(playerCap, sodaTransport, Log);
+            var neteaseTransport = new NetEaseTransport(Log);
+            media = new MediaService(playerCap, sodaTransport, neteaseTransport, Log);
             lan = new LanService(settings, media, lyrics, Log, Program.AppVersion);
             playerCapRunner = new PlayerCapRunner(appRoot, settings, Log, () => this);
             playerCapRunner.EnsureStarted();
             bridge = new NativeBridge(settings, media, lyrics, files, mods, ai,
                 code => PostEval(code), () => RequestExit(), () => this,
-                fileManager, aiCloud, updateChecker, lan, playerCap, sodaTransport);
+                fileManager, aiCloud, updateChecker, lan, playerCap, sodaTransport, neteaseTransport);
             bridge.PlayerCapRunnerStatusProvider = () => playerCapRunner != null ? playerCapRunner.LastResult : "";
             playerCap.SpectrumFrame = payload => bridge.PushSpectrum(payload);
 

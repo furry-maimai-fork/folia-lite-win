@@ -1,8 +1,8 @@
 {
-  "version": "0.0.2",
+  "version": "0.0.3",
   "channel": "stable",
-  "tag": "v0.0.2",
-  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.2/Folia-Lite-Win-Setup-v0.0.2.exe",
-  "sha256": "d44aa50344a9fc7fadec2e61c58cecf74cb44fdd27566db5023aee3b68c3a076",
-  "notes": "Folia-Lite Windows 0.0.2（hook-only）：曲目、进度、歌词与频谱只来自内置 PlayerCap v4.0.11；已完全删除 Windows 系统媒体（SMTC）与歌词 API/在线歌词匹配。上一首/下一首/暂停/拖动仅汽水音乐通过 hook（inspector）控制，其它平台只读。修复妙控窗透明度与拖动，歌词来源显示 hook，点击画面不再隐藏鼠标。单文件 exe 安装包；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
+  "tag": "v0.0.3",
+  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.3/Folia-Lite-Win-Setup-v0.0.3.exe",
+  "sha256": "2e38152b6c404934f86ae27636d23525881b2121463bf55325653c0490940ce2",
+  "notes": "Folia-Lite Windows 0.0.3：在 hook-only 基础上补齐网易云音乐 hook 控制（上一首/下一首/暂停/拖动走 PlayerCap 已打开的 CDP 9222）；汽水音乐继续走 inspector 9229；其它平台只读。曲目/进度/歌词/频谱只来自内置 PlayerCap v4.0.11，已完全删除 Windows 系统媒体（SMTC）与歌词 API/在线歌词匹配。单文件 exe 安装包；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
 }

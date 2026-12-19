@@ -21,14 +21,16 @@ namespace FoliaLite.Native
     {
         private readonly PlayerCapClient hook;
         private readonly SodaTransport soda;
+        private readonly NetEaseTransport netease;
         private readonly Action<string> log;
         private MediaTrack lastTrack;
         private MediaTrack previous;
 
-        public MediaService(PlayerCapClient hook, SodaTransport soda, Action<string> log = null)
+        public MediaService(PlayerCapClient hook, SodaTransport soda, NetEaseTransport netease, Action<string> log = null)
         {
             this.hook = hook;
             this.soda = soda;
+            this.netease = netease;
             this.log = log;
         }
 
@@ -81,15 +83,16 @@ namespace FoliaLite.Native
             return "{\"entries\":[],\"cursor\":0,\"error\":\"\"}";
         }
 
-        /// <summary>All controls go through the hook. Only SodaMusic exposes controls (via its inspector).</summary>
+        /// <summary>All controls go through the hook: SodaMusic inspector or NetEase CDP player bar.</summary>
         public void Control(string action, long seekMs)
         {
             try
             {
-                if (hook == null || soda == null || !hook.HasActiveTrack) return;
-                if (!string.Equals((hook.ActivePlayer ?? "").Trim(), "sodamusic", StringComparison.OrdinalIgnoreCase)) return;
+                if (hook == null || !hook.HasActiveTrack) return;
+                var player = (hook.ActivePlayer ?? "").Trim().ToLowerInvariant();
                 string detail;
-                soda.TryControl(action, seekMs, hook.IsPlaying, out detail);
+                if (player == "sodamusic") { if (soda != null) soda.TryControl(action, seekMs, hook.IsPlaying, out detail); }
+                else if (player == "cloudmusicv3") { if (netease != null) netease.TryControl(action, seekMs, hook.IsPlaying, out detail); }
             }
             catch (Exception error) { try { log?.Invoke("[media] hook control failed: " + error.Message); } catch { } }
         }

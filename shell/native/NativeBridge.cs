@@ -30,6 +30,7 @@ namespace FoliaLite.Native
         private readonly LanService lan;
         private readonly PlayerCapClient playerCap;
         private readonly SodaTransport sodaTransport;
+        private readonly NetEaseTransport neteaseTransport;
         private readonly Action<string> postEval;
         private readonly Action exit;
         private readonly Func<Form> ui;
@@ -66,7 +67,7 @@ namespace FoliaLite.Native
         internal NativeBridge(Settings settings, MediaService media, LyricsManager lyrics, LocalFiles files, Mods mods, Ai ai,
             Action<string> postEval, Action exit, Func<Form> ui,
             FileManager fileManager = null, AiCloud aiCloud = null, UpdateChecker updateChecker = null, LanService lan = null,
-            PlayerCapClient playerCap = null, SodaTransport sodaTransport = null)
+            PlayerCapClient playerCap = null, SodaTransport sodaTransport = null, NetEaseTransport neteaseTransport = null)
         {
             this.settings = settings;
             this.media = media;
@@ -81,6 +82,7 @@ namespace FoliaLite.Native
             this.lan = lan;
             this.playerCap = playerCap;
             this.sodaTransport = sodaTransport;
+            this.neteaseTransport = neteaseTransport;
             this.postEval = postEval;
             this.exit = exit;
             this.ui = ui;
@@ -391,22 +393,24 @@ namespace FoliaLite.Native
         {
             var verb = action ?? "toggle";
             if (lan != null && lan.Control(verb, (long)position)) return;
-            // Hook-only 控制：不读/不控 Windows 系统媒体（SMTC 已整体删除）。汽水音乐走
-            // PlayerCap 已打开的 Node inspector（player/queue）；其它平台 PlayerCap 只读，
-            // 没有控制能力，控制按钮为无操作。seek 失败时不做任何回退。
-            var sodaActive = playerCap != null && playerCap.HasActiveTrack
-                && string.Equals((playerCap.ActivePlayer ?? "").Trim(), "sodamusic", StringComparison.OrdinalIgnoreCase);
-            var sodaSource = sodaActive || (media != null && media.LastSource != null
-                && media.LastSource.IndexOf("soda", StringComparison.OrdinalIgnoreCase) >= 0);
-            if (sodaTransport != null && sodaSource
-                && (verb == "seek" || verb == "toggle" || verb == "play" || verb == "pause" || verb == "next" || verb == "prev" || verb == "previous"))
+            // Hook-only 控制：SMTC 已整体删除，绝不回退系统媒体。可控制的 hook 通道：
+            //   汽水音乐 = PlayerCap 已开的 Node inspector（9229，player/queue 服务）
+            //   网易云   = PlayerCap 已开的渲染进程 CDP（9222，点它自己的播放条 + 进度 range）
+            // 其它平台 PlayerCap 只有读取接口，按钮为无操作。
+            var activePlayer = playerCap != null && playerCap.HasActiveTrack
+                ? (playerCap.ActivePlayer ?? "").Trim().ToLowerInvariant() : "";
+            var controllable = verb == "seek" || verb == "toggle" || verb == "play" || verb == "pause"
+                || verb == "next" || verb == "prev" || verb == "previous";
+            if (controllable && playerCap != null && playerCap.HasActiveTrack)
             {
-                var currentlyPlaying = sodaActive ? playerCap.IsPlaying : (media != null && media.IsPlaying);
+                var currentlyPlaying = playerCap.IsPlaying;
                 string detail;
-                if (sodaTransport.TryControl(verb, position, currentlyPlaying, out detail)) return;
-                if (verb == "seek") return;
+                if (activePlayer == "sodamusic" && sodaTransport != null
+                    && sodaTransport.TryControl(verb, position, currentlyPlaying, out detail)) return;
+                if (activePlayer == "cloudmusicv3" && neteaseTransport != null
+                    && neteaseTransport.TryControl(verb, position, currentlyPlaying, out detail)) return;
             }
-            // Hook-only: MediaService.Control only forwards SodaMusic hook controls; no SMTC fallback.
+            // No SMTC fallback: unsupported players are intentionally no-op.
         }
 
         public void selectQueueItem(string key)
