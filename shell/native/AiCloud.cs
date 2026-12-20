@@ -314,6 +314,8 @@ namespace FoliaLite.Native
             try
             {
                 var request = (HttpWebRequest)WebRequest.Create(baseUrl + "/" + (path ?? "").TrimStart('/'));
+                // 系统代理可能只放行小请求却卡住/超时 API（云缓存的延迟测试会显示“连不上”）；与更新器一样直连。
+                request.Proxy = null;
                 request.Method = method ?? "GET";
                 request.Accept = "application/json";
                 request.UserAgent = userAgent;
@@ -584,6 +586,7 @@ namespace FoliaLite.Native
             try
             {
                 var request = (HttpWebRequest)WebRequest.Create(baseUrl + "/api/ai-cache/songs?limit=1");
+                request.Proxy = null;
                 request.Method = "GET";
                 request.Accept = "application/json";
                 request.UserAgent = userAgent;

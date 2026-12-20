@@ -1,6 +1,6 @@
 # Folia-Lite · Windows 版（原生）
 
-> **Windows 版 0.0.7**（基于 Folia-Lite 2.3.6）
+> **Windows 版 0.0.8**（基于 Folia-Lite 2.3.6）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
 Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.6 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
@@ -11,8 +11,8 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.7.exe`（单文件安装包，SHA-256：`ed87895d6a2b236e8ddd87bbab708e169c6cb815a38a1ed1a1a9f95910bdbcb8`）。
-2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.7.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.8.exe`（单文件安装包，SHA-256：`7afbdc9bf762c2714145da522bd936c005dbe7e5714e4e4a04300f03b1c5bcb3`）。
+2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.8.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
@@ -38,7 +38,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 支持的音乐平台
 
-Windows 版 0.0.7 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
+Windows 版 0.0.8 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
@@ -60,6 +60,8 @@ Windows 版 0.0.7 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 桌面窗口默认固定 **100%**。Lite 原生的「自动」缩放是按整块屏幕宽度估算的，1920 屏幕会算成 150%，对 460px 宽的桌面窗口并不合适；Windows 版因此把默认值设为 1.0，不再自动放大。仍可在设置 → 界面缩放手动调节（60%–250%），松手确认后持久化；点「自动」也会按桌面 100% 处理。
 
 ## 本次更新（对齐 Folia-Lite 2.3.6）
+
+> **0.0.8 修复**：AI 主题云缓存（`/api/ai-cache/*`）与测延迟改为 `Proxy = null` 直连，不再因系统代理卡住而显示「连不上（超时或被拦住了）」。若仍显示不可用，请查看错误码：当前 `api.folia-ce.cn` 服务端有返回 HTTP 502 的情况，属于云端维护而非本机网络。`
 
 > **0.0.7 修复**：启动时自动识别并重启卡在 `player_running: []` 的空闲 PlayerCap（修复打开播放器后一直读不到歌词）；模组下载绕过会卡住大文件的系统代理并保留真正错误；设置页点面板外空白不再关闭设置页；被控端 `/api/state` 带封面，手机控制端可显示封面；控制端选具体样式时被控端退出“每首随机”，随机样式由手机随机结果驱动并同步。
 
@@ -201,7 +203,7 @@ Android 用 `addJavascriptInterface(NativeBridge, "FoliaNative")` 提供**同步
 powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 ```
 
-构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.7.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
+构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.8.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
 
 调试：`Folia-Lite.exe --selftest` 会把歌词源自检结果写到程序目录的 `selftest.log`；`--data <目录>` 可以换数据目录（便携模式）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` 可开 WebView2 远程调试。
 
