@@ -1,6 +1,6 @@
 # Folia-Lite · Windows 版（原生）
 
-> **Windows 版 0.0.6**（基于 Folia-Lite 2.3.6）
+> **Windows 版 0.0.7**（基于 Folia-Lite 2.3.6）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
 Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.6 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
@@ -11,8 +11,8 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.6.exe`（单文件安装包，SHA-256：`7599971b357ff539505236c25acd659843b9fdc80175433b1968eb8334663811`）。
-2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.6.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.7.exe`（单文件安装包，SHA-256：`ed87895d6a2b236e8ddd87bbab708e169c6cb815a38a1ed1a1a9f95910bdbcb8`）。
+2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.7.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
@@ -25,6 +25,12 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 - **旧版事故处理**：0.0.4 及更早允许直接装到所选目录。如果之前装到了磁盘根目录（例如 `D:\`），旧 `D:\Uninstall.exe` 可能仍在，请**不要再运行它**；请手动删除旧版文件，再用 0.0.5 选择 `D:\` 作为上级目录重新安装到 `D:\Folia-Lite`。
 - 自测：0.0.5 安装到测试父目录后只生成 `Folia-Lite` 子目录；卸载只移除清单登记文件，额外文件与 `..\` / 绝对路径伪造条目均保留，`Uninstall.exe` 仅延迟删除自身并对空目录做非递归 `rmdir`。
 
+
+## 多端同步（被控端）连不上 / 超时
+
+- Windows 防火墙需要允许 Folia-Lite 通过**专用网络**。首次监听时 Windows 会弹窗，如果当时点了取消，系统会留下阻断规则，之后控制端扫描/扫码都会超时。
+- 修复方法：Windows 安全中心 → 防火墙和网络保护 → 允许应用通过防火墙，勾选 Folia-Lite（专用）；或在管理员 PowerShell 执行 `Remove-NetFirewallRule -DisplayName folia-lite`，并放行 TCP `45871-45880` / UDP `45870`。
+- 控制端需要和被控端在同一个 Wi-Fi（且路由器未开 AP 隔离）；被控端需停留在「设置 → Folia 多端同步」页面，让配对窗口保持开启；配对码约 5 分钟有效。
 ## 更新检查与下载
 - 默认更新清单：`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`；应用会在启动/进入「关于」时检查，有新版本时更新弹窗的下载按钮打开本仓库 Releases 的 Windows 安装包。
 - 可用环境变量 `FOLIA_UPDATE_MANIFEST_URL` 或 `settings.json` 的 `updateManifestUrl` 指向自己的清单；不会读取 Android APK 更新源。
@@ -32,7 +38,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 支持的音乐平台
 
-Windows 版 0.0.6 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
+Windows 版 0.0.7 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
@@ -54,6 +60,8 @@ Windows 版 0.0.6 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 桌面窗口默认固定 **100%**。Lite 原生的「自动」缩放是按整块屏幕宽度估算的，1920 屏幕会算成 150%，对 460px 宽的桌面窗口并不合适；Windows 版因此把默认值设为 1.0，不再自动放大。仍可在设置 → 界面缩放手动调节（60%–250%），松手确认后持久化；点「自动」也会按桌面 100% 处理。
 
 ## 本次更新（对齐 Folia-Lite 2.3.6）
+
+> **0.0.7 修复**：启动时自动识别并重启卡在 `player_running: []` 的空闲 PlayerCap（修复打开播放器后一直读不到歌词）；模组下载绕过会卡住大文件的系统代理并保留真正错误；设置页点面板外空白不再关闭设置页；被控端 `/api/state` 带封面，手机控制端可显示封面；控制端选具体样式时被控端退出“每首随机”，随机样式由手机随机结果驱动并同步。
 
 > **0.0.6 同步**：对齐安卓 `ae026f6` / Folia-Lite 2.3.6——模组目录后台异步加载（新增 `modMarketCatalogAsync` 桥，同步入口只读缓存并后台刷新）、无歌提示挂进播放页层叠上下文（真正排在设置面板下方）、限帧记住上次档位。保留 0.0.5 的安装/卸载安全限制。
 
@@ -193,7 +201,7 @@ Android 用 `addJavascriptInterface(NativeBridge, "FoliaNative")` 提供**同步
 powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 ```
 
-构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.6.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
+构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.7.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
 
 调试：`Folia-Lite.exe --selftest` 会把歌词源自检结果写到程序目录的 `selftest.log`；`--data <目录>` 可以换数据目录（便携模式）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` 可开 WebView2 远程调试。
 

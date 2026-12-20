@@ -1303,6 +1303,11 @@ namespace FoliaLite.Native
                 {
                     if (!cover.StartsWith("https://folia.local/", StringComparison.OrdinalIgnoreCase)) builder.Str("cover", cover);
                 }
+                else if (cover.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Windows 被控端把本机封面转成 data URL（Android 控制端同样接受）。
+                    builder.Str("cover", cover);
+                }
                 remoteTrackJson = builder.ToString();
             }
             else

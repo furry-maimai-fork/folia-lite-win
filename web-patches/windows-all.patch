@@ -281,6 +281,42 @@ index 0000000..aff6462
 +        </div>
 +    );
 +}
+diff --git a/web/src/app/useLanSync.ts b/web/src/app/useLanSync.ts
+index 573af61..eaf69e8 100644
+--- a/web/src/app/useLanSync.ts
++++ b/web/src/app/useLanSync.ts
+@@ -340,7 +340,11 @@ const applyHostCommand = (command: LanHostCommand, changeIntensity: ChangeIntens
+     const value = command.value;
+     switch (command.cmd) {
+         case 'setStyle':
+-            if (typeof value === 'string') applyStyleToStore({ mode: value }, changeIntensity);
++            if (typeof value === 'string') {
++                // 控制端明确选了某个具体样式：被控端退出「每首随机」，否则下一首又会被随机样式盖回去。
++                useVisualizerSettingsStore.getState().handleToggleRandomVisualizerModePerSong(false, { notify: false });
++                applyStyleToStore({ mode: value }, changeIntensity);
++            }
+             break;
+         case 'setBackground':
+             if (typeof value === 'string') applyStyleToStore({ background: value }, changeIntensity);
+@@ -379,6 +383,18 @@ const applyHostCommand = (command: LanHostCommand, changeIntensity: ChangeIntens
+         case 'applyStyle': {
+             const payload = isPlainRecord(value) ? value : null;
+             if (!payload) break;
++            const store = useVisualizerSettingsStore.getState();
++            if (typeof payload.randomEnabled === 'boolean') {
++                store.handleToggleRandomVisualizerModePerSong(payload.randomEnabled, { notify: false });
++            }
++            if (Array.isArray(payload.randomModes)) {
++                const pool = payload.randomModes.filter((mode): mode is VisualizerMode => typeof mode === 'string');
++                if (pool.length > 0) store.handleSetRandomVisualizerModes(pool);
++            }
++            // 控制端选了具体样式（applyStyle 带 mode）：退出每首随机，避免被控端继续随机换样式。
++            if (typeof payload.mode === 'string' && payload.mode) {
++                store.handleToggleRandomVisualizerModePerSong(false, { notify: false });
++            }
+             applyStyleToStore({
+                 mode: typeof payload.mode === 'string' ? payload.mode : undefined,
+                 background: typeof payload.background === 'string' ? payload.background : undefined,
 diff --git a/web/src/app/useLiteModel.ts b/web/src/app/useLiteModel.ts
 index c076564..0c94233 100644
 --- a/web/src/app/useLiteModel.ts
@@ -768,7 +804,7 @@ index 2339aea..19e8d0e 100644
      display: none !important;
  }
 diff --git a/web/src/pages/LitePlayerPage.tsx b/web/src/pages/LitePlayerPage.tsx
-index da38333..6733348 100644
+index da38333..e9ce241 100644
 --- a/web/src/pages/LitePlayerPage.tsx
 +++ b/web/src/pages/LitePlayerPage.tsx
 @@ -63,11 +63,15 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
@@ -788,7 +824,57 @@ index da38333..6733348 100644
      // 字幕（底部字幕的行、透明度、背景、字号）也存在原版的排版设置里。
      const typography = useTypographySettingsStore(useShallow(state => ({
          lyricsFontScale: state.lyricsFontScale,
-@@ -399,7 +403,7 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+@@ -145,9 +149,10 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+         setLockScreenChromeVisible(!uiHidden);
+     }, [uiHidden]);
+ 
+-    // 点空白的行为分两种：胶囊展开着（或面板开着）时，这一下只用来收起；胶囊本来就收着，
+-    // 才把整套界面藏起来。Folia 自己在 window 的 pointerdown 捕获里就会把展开收回去，
+-    // 所以要在它之前记下状态：父组件的 useLayoutEffect 早于子组件的 useEffect 注册。
++    // 点空白：胶囊展开着时，这一下只用来收起；胶囊本来就收着，才把整套界面藏起来。
++    // 面板开着时，点面板外的空白不再直接关闭设置页，避免误触丢失当前设置。
++    // Folia 自己在 window 的 pointerdown 捕获里就会把展开收回去，所以要在它之前记下状态：
++    // 父组件的 useLayoutEffect 早于子组件的 useEffect 注册。
+     const capsuleAtPress = useRef('none');
+     const panelAtPress = useRef(false);
+     const panelOpenRef = useRef(panelOpen);
+@@ -163,12 +168,17 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+     }, []);
+ 
+     const handleSurfaceClick = () => {
++        // 面板开着时，任何空白点击都不应该改变界面/关闭设置页（包括双击判定的延时回调）。
++        if (panelOpenRef.current) {
++            panelAtPress.current = false;
++            return;
++        }
+         const capsuleState = capsuleAtPress.current;
+         capsuleAtPress.current = 'none';
+         if (capsuleState === 'expanded' || capsuleState === 'quick') return;
+         if (panelAtPress.current) {
++            // 面板开着时，点面板外的空白不再直接关闭设置页，避免误触丢失当前设置。
+             panelAtPress.current = false;
+-            setPanelOpen(false);
+             return;
+         }
+         setUiHidden(hidden => !hidden);
+@@ -194,6 +204,7 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+             setUiHidden(hidden => !hidden);
+         };
+         const finishGesture = (start: { x: number; y: number; time: number }, x: number, y: number) => {
++            if (panelOpenRef.current) return;
+             const dx = x - start.x;
+             const dy = y - start.y;
+             const elapsed = Date.now() - start.time;
+@@ -210,7 +221,7 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
+                 // The capsule and panel have their own press behavior. A tap
+                 // there closes them; it must not toggle the whole UI.
+                 if (panelAtStart) {
+-                    setPanelOpen(false);
++                    // 面板开着时不要在空白处一碰就关设置页；关闭请用关闭按钮/把手/返回键。
+                     return;
+                 }
+                 // A paused player keeps its capsule expanded. Blank taps must
+@@ -399,7 +410,7 @@ export default function LitePlayerPage({ model, onBackToWall, lockMode = false }
                  </button>
              )}
              <div

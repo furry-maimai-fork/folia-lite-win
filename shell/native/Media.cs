@@ -63,6 +63,13 @@ namespace FoliaLite.Native
 
         public MediaTrack Previous => previous;
         public bool IsPlaying => Current != null && hook != null && hook.IsPlaying;
+
+        /// <summary>LAN host 用：把本机封面 URL 转成控制端可加载的 data URL；非本机封面原样返回。</summary>
+        public string CoverDataUrl(string coverUrl)
+        {
+            try { return hook != null ? hook.CoverDataUrl(coverUrl) : ""; }
+            catch { return ""; }
+        }
         public double Speed => 1.0;
 
         public long PositionMs()

@@ -722,6 +722,9 @@ namespace FoliaLite.Native
             request.Timeout = DownloadConnectTimeoutMs;
             request.ReadWriteTimeout = DownloadReadTimeoutMs;
             request.AllowAutoRedirect = true;
+            // 模组站与更新站一样走直连：部分用户的系统代理（IE/HttpWebRequest 默认读取）会卡住大文件流，
+            // 导致官方源下载到一半失败并错误地回退到旧镜像（HTTP 404）。
+            request.Proxy = null;
             request.UserAgent = UserAgent;
             request.Accept = "*/*";
             request.Headers["Accept-Encoding"] = "identity";
@@ -889,6 +892,7 @@ namespace FoliaLite.Native
                 if (!origins.Contains(origin, StringComparer.OrdinalIgnoreCase)) origins.Add(origin);
             }
             var lastError = "下载失败";
+            var lastErrorOrigin = "";
             var lastOrigin = "";
             var digestMismatch = false;
             foreach (var origin in origins)
@@ -902,7 +906,16 @@ namespace FoliaLite.Native
                     return outcome.Result;
                 }
                 if (outcome.DigestMismatch) digestMismatch = true;
-                if (!string.IsNullOrEmpty(outcome.Error)) lastError = outcome.Error;
+                if (!string.IsNullOrEmpty(outcome.Error))
+                {
+                    // 官方源的真实错误（超时/断开等）不要被之后旧镜像的 HTTP 404 盖掉。
+                    var notFound = outcome.Error.IndexOf("HTTP 404", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!notFound || lastErrorOrigin.Length == 0)
+                    {
+                        lastError = outcome.Error;
+                        lastErrorOrigin = origin;
+                    }
+                }
                 if (!outcome.Retry)
                 {
                     Report(onProgress, "error", outcome.Received, outcome.Total, origin, lastError);
@@ -911,7 +924,7 @@ namespace FoliaLite.Native
             }
             // 换镜像时后续站点的 404 / 网络错误不应盖掉已经拿到明确 SHA-256 校验失败的事实。
             if (digestMismatch) lastError = "SHA-256 校验失败";
-            Report(onProgress, "error", 0, 0, lastOrigin, lastError);
+            Report(onProgress, "error", 0, 0, lastErrorOrigin.Length > 0 ? lastErrorOrigin : lastOrigin, lastError);
             return new JsonObjectBuilder().Bool("ok", false).Str("error", lastError).ToString();
         }
 

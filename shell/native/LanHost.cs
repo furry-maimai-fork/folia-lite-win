@@ -870,7 +870,14 @@ namespace FoliaLite.Native
                 .Str("title", track.Title ?? "")
                 .Str("artist", track.Artist ?? "")
                 .Str("album", track.Album ?? "");
-            if (!string.IsNullOrEmpty(track.Cover)) builder.Str("cover", track.Cover);
+            if (!string.IsNullOrEmpty(track.Cover))
+            {
+                // 本机封面是 folia.local 虚拟地址，控制端（手机）访问不到；转成 data URL 随状态同步。
+                var cover = track.Cover.StartsWith("https://folia.local/", StringComparison.OrdinalIgnoreCase)
+                    ? owner.Media.CoverDataUrl(track.Cover)
+                    : track.Cover;
+                if (!string.IsNullOrEmpty(cover)) builder.Str("cover", cover);
+            }
             if (!string.IsNullOrEmpty(owner.Media.LastSource)) builder.Str("source", owner.Media.LastSource);
             return builder.ToString();
         }

@@ -132,6 +132,7 @@ namespace FoliaLite.Native
                     Artist = trackArtist,
                     Album = trackAlbum,
                     Duration = trackDurationMs,
+                    Cover = trackCover,
                 };
             }
         }
@@ -953,6 +954,31 @@ namespace FoliaLite.Native
             var url = (coverUrl ?? "").Trim();
             if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return url;
             return "";
+        }
+
+        /// <summary>把本机 folia.local 封面转成 data URL，供 LAN 状态发给控制端（Android 接受 data:image/）。</summary>
+        internal string CoverDataUrl(string coverUrl)
+        {
+            if (string.IsNullOrEmpty(coverUrl)) return "";
+            const string localPrefix = "https://folia.local/__cover/";
+            if (!coverUrl.StartsWith(localPrefix, StringComparison.OrdinalIgnoreCase)) return coverUrl;
+            var hash = coverUrl.Substring(localPrefix.Length);
+            var query = hash.IndexOf('?');
+            if (query >= 0) hash = hash.Substring(0, query);
+            if (hash.Length != 40 || coverDir.Length == 0) return "";
+            foreach (var ch in hash) if (!Uri.IsHexDigit(ch)) return "";
+            try
+            {
+                var file = Path.Combine(coverDir, hash + ".img");
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length <= 0 || info.Length > 2 * 1024 * 1024) return "";
+                var bytes = File.ReadAllBytes(file);
+                string mime = "image/jpeg";
+                if (bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) mime = "image/png";
+                else if (bytes.Length >= 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F' && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') mime = "image/webp";
+                return "data:" + mime + ";base64," + Convert.ToBase64String(bytes);
+            }
+            catch { return ""; }
         }
 
         private static byte[] DecodeCover(string value)

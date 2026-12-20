@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{Fn as t,Po as n}from"./index-iKSZFMgL.js";var r=e(n(),1),i=(0,r.createContext)(null),a=()=>(0,r.useContext)(i),o=(0,r.createContext)(null),s=()=>{let e=a(),n=(0,r.useContext)(o),i=t(e=>e.lyricRenderQuality);return e??n??i};export{a as n,s as t};

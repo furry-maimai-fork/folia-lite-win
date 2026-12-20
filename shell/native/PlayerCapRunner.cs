@@ -7,9 +7,12 @@
 // PlayerCap 是第三方 MIT 组件，有独立更新与匿名统计；详见 playerCap/README.md 与 THIRD_PARTY_NOTICES.md。
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -91,16 +94,45 @@ namespace FoliaLite.Native
                     return;
                 }
 
-                // 已有服务（用户自己启动的 PlayerCap，或上个实例残留）在监听：直接复用。
+                // 已有服务（用户自己启动的 PlayerCap，或上个实例残留）在监听：先看它是否可用。
+                // 对齐 smtc-bridge 0.7.6：旧实例可能卡在 waiting_process / player_running=[]；
+                // 此时它看起来活着，却再也接不上之后打开的播放器（歌词会一直读不到）。
+                // 只对默认 8765 端口、且确认是 PlayerCap 的空闲实例做处理：
+                // 结束它，再用我们新的暂存副本启动一个能正常接入播放器的新实例。
+                var retiredIdle = false;
                 if (IsTcpReachable(h, port, 350))
                 {
-                    Log("[playercap] service already listening at " + target + "; using it without starting another");
-                    Note("existing-service:" + target);
-                    return;
+                    if (port == 8765 && ConsentIsTrue())
+                    {
+                        var existing = ReadServiceStatus(h, port, 1200);
+                        if (IsIdlePlayerCapService(existing))
+                        {
+                            Log("[playercap] idle stale PlayerCap service at " + target + " (player_running empty); retiring it and starting a fresh bundled instance");
+                            retiredIdle = RetireIdleService(h, port);
+                            if (!retiredIdle)
+                            {
+                                Log("[playercap] could not retire idle service; using it as-is");
+                                Note("existing-service:" + target);
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            Log("[playercap] service already listening at " + target + "; using it without starting another");
+                            Note("existing-service:" + target);
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        Log("[playercap] service already listening at " + target + "; using it without starting another");
+                        Note("existing-service:" + target);
+                        return;
+                    }
                 }
                 // 上次退出时保留的 PlayerCap 可能还在隐私倒计时/更新检查，尚未开端口。
                 // 看到它的进程就直接等客户端轮询重连，不再拉起第二个实例。
-                if (PlayerCapProcessExists())
+                if (!retiredIdle && PlayerCapProcessExists())
                 {
                     Log("[playercap] existing PlayerCap process is starting; waiting for its service instead of duplicating");
                     Note("existing-process:" + target);
@@ -212,6 +244,128 @@ namespace FoliaLite.Native
                 return found;
             }
             catch { return false; }
+        }
+
+        private bool ConsentIsTrue()
+        {
+            var raw = (settings != null ? settings.Str("playerCapConsent", "") : "").Trim();
+            return raw.Equals("true", StringComparison.OrdinalIgnoreCase) || raw == "1" || raw.Equals("yes", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static Dictionary<string, object> ReadServiceStatus(string host, int port, int timeoutMs)
+        {
+            try
+            {
+                var request = (HttpWebRequest)WebRequest.Create("http://" + host + ":" + port + "/service-status");
+                request.Method = "GET";
+                request.Timeout = timeoutMs;
+                request.ReadWriteTimeout = timeoutMs;
+                request.KeepAlive = false;
+                request.Proxy = null;
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+                {
+                    var root = Json.ParseObject(reader.ReadToEnd());
+                    if (root == null) return null;
+                    return root.ContainsKey("data") ? root["data"] as Dictionary<string, object> : null;
+                }
+            }
+            catch { return null; }
+        }
+
+        // 真正的 PlayerCap：version 非空，且 player_running 是空数组。
+        // 缺字段表示未知服务（外部程序），一律不碰。
+        private static bool IsIdlePlayerCapService(Dictionary<string, object> data)
+        {
+            if (data == null) return false;
+            if (Json.Str(data, "version", "").Length == 0) return false;
+            var running = Json.Arr(data, "player_running");
+            return running != null && running.Count == 0;
+        }
+
+        private bool RetireIdleService(string host, int port)
+        {
+            try
+            {
+                var pid = FindListeningPid(port);
+                if (pid <= 0)
+                {
+                    Log("[playercap] idle service listener pid not found for port " + port);
+                    return false;
+                }
+                string name = "";
+                try { using (var p = Process.GetProcessById(pid)) name = p.ProcessName; } catch { }
+                if (!string.Equals(name, "Metabox-Nexus-PlayerCap", StringComparison.OrdinalIgnoreCase))
+                {
+                    Log("[playercap] port " + port + " is held by PID " + pid + " (" + name + "), not PlayerCap; leaving it alone");
+                    return false;
+                }
+                Log("[playercap] retiring idle stale service on " + host + ":" + port + " (pid " + pid + ")");
+                var psi = new ProcessStartInfo("taskkill", "/PID " + pid + " /T /F")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                };
+                using (var tk = Process.Start(psi))
+                {
+                    if (tk == null) return false;
+                    try { tk.WaitForExit(3000); } catch { }
+                    if (tk.HasExited && tk.ExitCode != 0)
+                    {
+                        Log("[playercap] taskkill idle service failed (code " + tk.ExitCode + ")");
+                        return false;
+                    }
+                }
+                for (var attempt = 0; attempt < 30; attempt += 1)
+                {
+                    if (!IsTcpReachable("127.0.0.1", port, 120)) return true;
+                    Thread.Sleep(100);
+                }
+                Log("[playercap] idle stale service did not release port " + port);
+                return false;
+            }
+            catch (Exception error)
+            {
+                Log("[playercap] retire idle service failed: " + error.Message);
+                return false;
+            }
+        }
+
+        private static int FindListeningPid(int port)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo("netstat", "-ano -p tcp")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.ASCII,
+                };
+                using (var p = Process.Start(psi))
+                {
+                    if (p == null) return 0;
+                    var output = p.StandardOutput.ReadToEnd();
+                    try { p.WaitForExit(2000); } catch { }
+                    foreach (var raw in output.Split('\n'))
+                    {
+                        var columns = raw.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (columns.Length < 5) continue;
+                        if (!string.Equals(columns[0], "TCP", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!string.Equals(columns[3], "LISTENING", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!columns[1].EndsWith(":" + port, StringComparison.Ordinal)) continue;
+                        int pid;
+                        if (int.TryParse(columns[4], out pid)) return pid;
+                    }
+                }
+            }
+            catch { }
+            return 0;
         }
 
         private bool KeepRunningOnExit()

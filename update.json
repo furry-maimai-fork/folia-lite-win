@@ -1,8 +1,8 @@
 {
-  "version": "0.0.6",
+  "version": "0.0.7",
   "channel": "stable",
-  "tag": "v0.0.6",
-  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.6/Folia-Lite-Win-Setup-v0.0.6.exe",
-  "sha256": "7599971b357ff539505236c25acd659843b9fdc80175433b1968eb8334663811",
-  "notes": "Folia-Lite Windows 0.0.6：同步安卓 ae026f6 / Folia-Lite 2.3.6——模组目录后台异步加载（modMarketCatalogAsync 桥）、无歌提示层级修复、限帧记住上次档位。保留 0.0.5 安装/卸载安全限制与全部 hook 功能。单文件 exe；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
+  "tag": "v0.0.7",
+  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.7/Folia-Lite-Win-Setup-v0.0.7.exe",
+  "sha256": "ed87895d6a2b236e8ddd87bbab708e169c6cb815a38a1ed1a1a9f95910bdbcb8",
+  "notes": "Folia-Lite Windows 0.0.7：修复 PlayerCap 空闲卡死导致读不到歌词（自动重启 player_running=[] 的旧服务）；模组下载绕过卡顿系统代理；设置页点空白不再关闭；被控端状态带封面；随机样式由安卓 2.3.7 控制端驱动并同步到被控端。保留 0.0.5 安装/卸载安全限制与 0.0.6 前端同步。单文件 exe；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
 }
