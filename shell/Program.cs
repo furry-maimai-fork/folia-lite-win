@@ -22,7 +22,7 @@ namespace FoliaLite
 {
     internal static class Program
     {
-        internal const string AppVersion = "0.0.4";
+        internal const string AppVersion = "0.0.5";
 
         [STAThread]
         private static void Main(string[] args)

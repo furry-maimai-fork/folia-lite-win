@@ -1,8 +1,8 @@
 {
-  "version": "0.0.4",
+  "version": "0.0.5",
   "channel": "stable",
-  "tag": "v0.0.4",
-  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.4/Folia-Lite-Win-Setup-v0.0.4.exe",
-  "sha256": "98519f4759f8fd07c8f06b6756b8a3c1373a462ed624e491c3a77fe88d328ee8",
-  "notes": "Folia-Lite Windows 0.0.4：继续接入 hook 控制——Spotify（CDP 9223）、酷狗（12233）、酷我（9224）、COOL Radio（9225）为实验性（本机未安装，未实机验证）；汽水（inspector 9229）、网易云（CDP 9222）控制已实测。QQ 音乐/Apple Music/全民K歌只读。hook-only，无 SMTC/歌词 API/在线歌词兜底。单文件 exe；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
+  "tag": "v0.0.5",
+  "url": "https://github.com/furry-maimai-fork/folia-lite-win/releases/download/v0.0.5/Folia-Lite-Win-Setup-v0.0.5.exe",
+  "sha256": "43b166fcb93ba1369a1bf80e354f5efa3fb7d3ae711ac6b8e9ca0de4dd4a71d8",
+  "notes": "Folia-Lite Windows 0.0.5（安装/卸载安全修复）：安装必须先选上级目录并自动创建 Folia-Lite 子文件夹；卸载只删除 install-manifest.txt 登记的文件，绝不递归删目录或用户额外文件，拒绝磁盘根目录与清单缺失场景。含 0.0.4 的全部功能（hook-only、无 SMTC/歌词 API、网易云/汽水控制、其余 CDP 实验性控制）。单文件 exe；无代码签名，SmartScreen 请选择「更多信息 → 仍要运行」。"
 }

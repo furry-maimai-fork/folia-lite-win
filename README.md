@@ -1,6 +1,6 @@
 # Folia-Lite · Windows 版（原生）
 
-> **Windows 版 0.0.4**（基于 Folia-Lite 2.3.5）
+> **Windows 版 0.0.5**（基于 Folia-Lite 2.3.5）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
 Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.5 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
@@ -11,11 +11,19 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.4.exe`（单文件安装包，SHA-256：`98519f4759f8fd07c8f06b6756b8a3c1373a462ed624e491c3a77fe88d328ee8`）。
-2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.4.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装），选择安装位置（默认 `%LOCALAPPDATA%\Programs\Folia-Lite`，不需要管理员权限），装完创建开始菜单快捷方式。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.5.exe`（单文件安装包，SHA-256：`43b166fcb93ba1369a1bf80e354f5efa3fb7d3ae711ac6b8e9ca0de4dd4a71d8`）。
+2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.5.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
+
+## 安装安全（0.0.5 起）
+
+- 安装器只接受**上级目录**：会在所选目录里固定创建 `Folia-Lite` 子文件夹再安装。不能直接选择 `Folia-Lite` 文件夹本身（会提示选上一级）；也绝不会把文件直接铺到所选目录或磁盘根目录。
+- 安装时会在安装目录写入 `install-manifest.txt`，只登记安装器写入的文件（相对路径；升级时并集旧清单）。**卸载器只删除清单登记的文件**；目录只在变空时删除（非递归）。你自己放进安装目录的额外文件、子目录会被保留。
+- 卸载器拒绝在磁盘根目录运行；清单缺失或格式不正确时，不删除任何文件。快捷方式只有在仍指向本安装目录时才删除；卸载注册项也只在 `InstallLocation` 匹配时才删除。
+- **旧版事故处理**：0.0.4 及更早允许直接装到所选目录。如果之前装到了磁盘根目录（例如 `D:\`），旧 `D:\Uninstall.exe` 可能仍在，请**不要再运行它**；请手动删除旧版文件，再用 0.0.5 选择 `D:\` 作为上级目录重新安装到 `D:\Folia-Lite`。
+- 自测：0.0.5 安装到测试父目录后只生成 `Folia-Lite` 子目录；卸载只移除清单登记文件，额外文件与 `..\` / 绝对路径伪造条目均保留，`Uninstall.exe` 仅延迟删除自身并对空目录做非递归 `rmdir`。
 
 ## 更新检查与下载
 - 默认更新清单：`https://api.github.com/repos/furry-maimai-fork/folia-lite-win/releases/latest`；应用会在启动/进入「关于」时检查，有新版本时更新弹窗的下载按钮打开本仓库 Releases 的 Windows 安装包。
@@ -24,7 +32,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 支持的音乐平台
 
-Windows 版 0.0.4 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
+Windows 版 0.0.5 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
@@ -46,6 +54,8 @@ Windows 版 0.0.4 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 桌面窗口默认固定 **100%**。Lite 原生的「自动」缩放是按整块屏幕宽度估算的，1920 屏幕会算成 150%，对 460px 宽的桌面窗口并不合适；Windows 版因此把默认值设为 1.0，不再自动放大。仍可在设置 → 界面缩放手动调节（60%–250%），松手确认后持久化；点「自动」也会按桌面 100% 处理。
 
 ## 本次更新（对齐 Folia-Lite 2.3.5）
+
+> **0.0.5 安全更新**：安装器必须先选择上级目录并自动创建 `Folia-Lite` 子文件夹；卸载器只删除 `install-manifest.txt` 登记的文件，绝不递归删除目录或用户额外文件（防误删磁盘根目录事故）。
 
 > **0.0.4 新增**：把其余可用的 hook 调试通道也接进控制——Spotify（CDP 9223）、酷狗（12233）、酷我（9224）、COOL Radio（9225）支持上一首/下一首/暂停/拖动（实验性，本机未安装这些客户端，未实机验证）；汽水（inspector 9229）与网易云（CDP 9222）已实测。QQ / Apple / 全民K歌仍只读。
 
@@ -118,7 +128,7 @@ Windows 版 0.0.4 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 
 ```
 shell/Program.cs         窗口、WebView2、虚拟主机、资源拦截、回调
-shell/Setup.cs           安装向导 / 卸载器
+shell/Setup.cs           安装向导 / 清单式安全卸载器（只删登记文件）
 shell/shim.js            把宿主对象包装成 window.FoliaNative（与安卓同名同签名）
 shell/build.ps1          编译外壳、拷贝资源、生成单文件安装包 exe
 shell/native/
@@ -181,7 +191,7 @@ Android 用 `addJavascriptInterface(NativeBridge, "FoliaNative")` 提供**同步
 powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 ```
 
-构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.4.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
+构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.5.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
 
 调试：`Folia-Lite.exe --selftest` 会把歌词源自检结果写到程序目录的 `selftest.log`；`--data <目录>` 可以换数据目录（便携模式）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` 可开 WebView2 远程调试。
 
