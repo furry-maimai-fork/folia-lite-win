@@ -1,1 +1,0 @@
-import{la as e}from"./index-NAecP91q.js";var t={name:`navigation`,size:24,node:[[`polygon`,{points:`3 11 22 2 13 21 11 13 3 11`,key:`1ltx0t`}]]};t.node;var n=e(t);export{t as __iconData,n as default};

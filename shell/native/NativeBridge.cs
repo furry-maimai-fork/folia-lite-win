@@ -882,7 +882,13 @@ namespace FoliaLite.Native
         public void removeMod(string id) => mods.Remove(id);
         public string modsPath() => mods.PathRoot;
         public void openModsFolder() => mods.OpenFolder();
-        public string modMarketCatalog() => mods.Catalog();
+        public string modMarketCatalog()
+        {
+            // 与 Android 2.3.6 对齐：同步入口只读缓存并在后台刷新，绝不在 UI 线程等网络。
+            mods.Prefetch();
+            return mods.CachedCatalog();
+        }
+        public void modMarketCatalogAsync(string callbackId) => mods.CatalogAsync(callbackId ?? "");
         public string modMarketReadme(string url) => mods.Readme(url);
         public string installMarketMod(string url, string sha256) => mods.Install(url, sha256);
         public string modMarketInstallStatus(string callbackId) => mods.InstallStatus(callbackId);

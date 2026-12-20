@@ -22,7 +22,7 @@ namespace FoliaLiteSetup
     internal static class Program
     {
         internal const string AppName = "Folia-Lite";
-        internal const string Version = "0.0.5";
+        internal const string Version = "0.0.6";
         internal const string WebView2Key = @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
         internal const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Folia-Lite";
 

@@ -1,18 +1,18 @@
 # Folia-Lite · Windows 版（原生）
 
-> **Windows 版 0.0.5**（基于 Folia-Lite 2.3.5）
+> **Windows 版 0.0.6**（基于 Folia-Lite 2.3.6）
 > 仓库：<https://github.com/furry-maimai-fork/folia-lite-win> · [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases)
 
-Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.5 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
+Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Electron，也没有 Node —— 界面沿用 Lite 2.3.6 的前端构建产物，PlayerCap hook、多端同步、模组、文件管理、AI 主题全部由 C# 原生实现，通过 WebView2 的同步宿主对象暴露给页面。
 
 - 程序目录约 **39.2 MB**（含内置 PlayerCap），安装包约 **20.7 MB**。
-- 对应当前 Folia-Lite **2.3.5**：去掉电台墙、设置搜索、统一动画、六语言界面、歌词过滤、汽水音乐逐字歌词、模组市场 2.3.x、多端同步（Folia Link 0.3.0+）、AI 主题云端缓存等。
+- 对应当前 Folia-Lite **2.3.6**：去掉电台墙、设置搜索、统一动画、六语言界面、歌词过滤、汽水音乐逐字歌词、模组市场 2.3.x、多端同步（Folia Link 0.3.0+）、AI 主题云端缓存等。
 - 图标换成**手机版 Folia-Lite 的 Android 启动图标**（`Folia-Lite/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`），应用 exe、安装器窗口/文件图标、托盘、快捷方式统一使用同一份 app.ico。
 
 ## 安装
 
-1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.5.exe`（单文件安装包，SHA-256：`43b166fcb93ba1369a1bf80e354f5efa3fb7d3ae711ac6b8e9ca0de4dd4a71d8`）。
-2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.5.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
+1. 从 [Releases](https://github.com/furry-maimai-fork/folia-lite-win/releases) 下载 `Folia-Lite-Win-Setup-v0.0.6.exe`（单文件安装包，SHA-256：`7599971b357ff539505236c25acd659843b9fdc80175433b1968eb8334663811`）。
+2. 双击下载的 `Folia-Lite-Win-Setup-v0.0.6.exe`：向导会检测 **WebView2 运行时**（缺失可一键下载安装）。**请选择安装的上级目录**（默认 `%LOCALAPPDATA%\Programs`），安装器会在其中自动创建 `Folia-Lite` 子文件夹并安装进去（默认最终目录仍为 `%LOCALAPPDATA%\Programs\Folia-Lite`），不需要管理员权限；装完创建开始菜单快捷方式。
 3. 启动即用：不需要 Node.js，不需要 .NET 运行时（Windows 自带 4.8）。
 
 卸载：开始菜单 → Folia-Lite，或「设置 → 应用」，或安装目录下的 `Uninstall.exe`。
@@ -32,7 +32,7 @@ Folia-Lite 的桌面版：**WebView2 窗口 + 进程内 C# 服务**。没有 Ele
 
 ## 支持的音乐平台
 
-Windows 版 0.0.5 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
+Windows 版 0.0.6 **只使用 PlayerCap hook**：曲目、播放进度、歌词、频谱全部来自 hook；**Windows 系统媒体（SMTC）与歌词 API 已完全删除**，在线歌词匹配也没有兜底。PlayerCap 未连接/无歌词时只显示空状态，不会回头读 SMTC 或在线搜歌词。
 
 | 音乐平台 | 歌词 / 进度 hook | 上一首 / 下一首 / 暂停 / 拖动 | 说明 |
 | --- | --- | --- | --- |
@@ -53,7 +53,9 @@ Windows 版 0.0.5 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 
 桌面窗口默认固定 **100%**。Lite 原生的「自动」缩放是按整块屏幕宽度估算的，1920 屏幕会算成 150%，对 460px 宽的桌面窗口并不合适；Windows 版因此把默认值设为 1.0，不再自动放大。仍可在设置 → 界面缩放手动调节（60%–250%），松手确认后持久化；点「自动」也会按桌面 100% 处理。
 
-## 本次更新（对齐 Folia-Lite 2.3.5）
+## 本次更新（对齐 Folia-Lite 2.3.6）
+
+> **0.0.6 同步**：对齐安卓 `ae026f6` / Folia-Lite 2.3.6——模组目录后台异步加载（新增 `modMarketCatalogAsync` 桥，同步入口只读缓存并后台刷新）、无歌提示挂进播放页层叠上下文（真正排在设置面板下方）、限帧记住上次档位。保留 0.0.5 的安装/卸载安全限制。
 
 > **0.0.5 安全更新**：安装器必须先选择上级目录并自动创建 `Folia-Lite` 子文件夹；卸载器只删除 `install-manifest.txt` 登记的文件，绝不递归删除目录或用户额外文件（防误删磁盘根目录事故）。
 
@@ -70,7 +72,7 @@ Windows 版 0.0.5 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 - **切歌/拖动进度**：上一首/下一首/暂停/拖动全部走 hook。汽水音乐走 PlayerCap 已打开的 inspector 的 queue / player 服务（`playNext` / `playPrevious` / `resume` / `suspend` / `seekSeconds`）；网易云音乐走 PlayerCap 已打开的渲染进程 CDP（9222），点击它自己的播放条按钮、拖动/设置页面进度 range。Spotify / 酷狗 / 酷我 / COOL Radio 也按各自 CDP 接入（实验性；本机未安装未实机验证）；QQ / Apple / 全民K歌只读。系统媒体（SMTC）已整体删除，不再有任何 SMTC 回退。
 
 ### 界面与交互
-- 前端切换为 Lite 2.3.5 构建产物：移除电台墙，启动直接进播放页；无歌时只保留静态提示「请使用任意音乐播放器播放音乐」——已删除 10 秒自动唤起、原生连续点播放、把窗口拉回前台、「进入后自动拉起播放」和固定唤醒等入口。
+- 前端切换为 Lite 2.3.6 构建产物：移除电台墙，启动直接进播放页；无歌时只保留静态提示「请使用任意音乐播放器播放音乐」——已删除 10 秒自动唤起、原生连续点播放、把窗口拉回前台、「进入后自动拉起播放」和固定唤醒等入口。
 - 设置搜索按分区索引定位；统一折叠/页签/弹层动画；滑杆竖直防误触；统一开关样式。
 - 六种界面语言（简体中文、简体喵文、繁體中文、English、Bahasa Indonesia、Tiếng Việt）；「关于」页的版本标记显示为 Windows 原生版。
 - 「歌词」页签只显示 PlayerCap hook 来源与时间轴偏移；在线搜歌/手动匹配/歌词 API 已移除，「歌词 API」设置项与搜索索引条目已删除。点击播放画面不再隐藏鼠标指针（界面仍可点击空白收起）。
@@ -81,13 +83,13 @@ Windows 版 0.0.5 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 - 删除 Windows 系统媒体（SMTC）功能：鼠标移出、无 PlayerCap 或连接断开时没有曲目/进度回落，也不再启动 PowerShell SMTC 轮询。`server/ps` 的 SMTC 脚本不再随安装包分发。
 
 ### 模组与文件管理
-- 模组市场对齐 2.3.5：官方站/镜像探测并在失败时回退、缓存最新目录、搜索/筛选/更新提示所需字段保持完整。
+- 模组市场对齐 2.3.6：官方站/镜像探测并在失败时回退、缓存最新目录、搜索/筛选/更新提示所需字段保持完整。
 - 市场安装改为异步任务：下载进度（已下载/总大小）、校验、安装、完成分阶段回报；保留 SHA-256 校验和路径校验。
 - 新增两栏「文件管理」：浏览驱动器/目录、在模组目录和其它目录间复制/移动模组、导入 zip、检查 zip、导出模组 zip、删除；防止 zip-slip 与路径穿越。
 
 ### AI 主题
-- 接入 2.3.5 的 AI 主题云端缓存（`api.folia-ce.cn`）：按 `md5("v1\ntheme\n\n歌名\n歌手")` 精确查询、按歌词高亮词匹配候选、上传生成结果、延迟检测；本地持久化最近 40 条预热缓存。
-- AI 客户端对齐 2.3.5：默认 `https://api.openai.com/v1` / `gpt-4o-mini`，空白 API Key 保留旧值，`max_tokens=8192`，`temperature=0.7`，兼容 content 数组/Responses API 返回与错误信息。
+- 接入 2.3.6 的 AI 主题云端缓存（`api.folia-ce.cn`）：按 `md5("v1\ntheme\n\n歌名\n歌手")` 精确查询、按歌词高亮词匹配候选、上传生成结果、延迟检测；本地持久化最近 40 条预热缓存。
+- AI 客户端对齐 2.3.6：默认 `https://api.openai.com/v1` / `gpt-4o-mini`，空白 API Key 保留旧值，`max_tokens=8192`，`temperature=0.7`，兼容 content 数组/Responses API 返回与错误信息。
 
 ### 内置 PlayerCap（hook-only）
 - **PlayerCap v4.0.11 已随安装包内置**（`playerCap/`；MIT，见 `third_party/PlayerCap/THIRD_PARTY_NOTICES.md`）。首次启动弹一次启用确认（`playerCapConsent`）；同意后在后台自动启动（默认只监听 `127.0.0.1:8765`，`-addr` 覆盖配置里的 0.0.0.0）。**退出应用时默认保留 PlayerCap 服务**（`playerCapKeepRunning` 默认 true，下次启动秒接；设为 false 才在退出时结束进程树）；如果本机已有外部 PlayerCap 或上次的进程还在启动中就等待/复用，不重复拉起。支持 `FOLIA_PLAYERCAP_AUTOSTART=0` 禁用、`FOLIA_PLAYERCAP_HOST`/`playerCapHost` 改地址。
@@ -111,7 +113,7 @@ Windows 版 0.0.5 **只使用 PlayerCap hook**：曲目、播放进度、歌词�
 
 | 功能 | 实现 |
 | --- | --- |
-| 播放页 / 面板 / 胶囊 | Lite 2.3.5 前端构建产物（`webdist`） |
+| 播放页 / 面板 / 胶囊 | Lite 2.3.6 前端构建产物（`webdist`） |
 | 当前播放（标题/歌手/专辑/时长/封面/进度/播放状态） | 仅内置 PlayerCap hook；无 SMTC、无歌词 API、无在线歌词兜底 |
 | 歌词（逐字 / 翻译 / 音译） | 仅 PlayerCap hook；旧在线歌词匹配与「歌词 API」设置已移除 |
 | 歌词样式 / 动画 / 背景 / 字幕 / 帧率 / 界面缩放 | 前端设置，localStorage；缩放默认 100% |
@@ -160,7 +162,7 @@ shell/native/
   LanProtocol.cs         协议工具、QR 编码、JSON、网络工具
   LocalFiles.cs / Settings.cs / Json.cs / SelfTest.cs
 server/                  Node 参考实现（旧版，保留用于对照；原生版不依赖它）
-webdist/                 前端构建产物（Lite 2.3.5 + 去唤起 + 上游窗框，Windows 标题本地化）
+webdist/                 前端构建产物（Lite 2.3.6 + 去唤起 + 上游窗框，Windows 标题本地化）
 third_party/PlayerCap/   内置 PlayerCap v4.0.11（MIT，含 LICENSE/NOTICES/默认 config）
 web-patches/             前端补丁（windows-all.patch）、Windows 品牌替换脚本与说明
 ```
@@ -191,7 +193,7 @@ Android 用 `addJavascriptInterface(NativeBridge, "FoliaNative")` 提供**同步
 powershell -ExecutionPolicy Bypass -File .\shell\build.ps1
 ```
 
-构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.5.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
+构建脚本会清掉旧 `dist` 并生成 `dist\Folia-Lite\` 与单文件安装包 `dist\Folia-Lite-Win-Setup-v0.0.6.exe`（附 `.sha256`）。WebView2 SDK 的 zip 留在 `shell/packages/`（解压目录不入库）。
 
 调试：`Folia-Lite.exe --selftest` 会把歌词源自检结果写到程序目录的 `selftest.log`；`--data <目录>` 可以换数据目录（便携模式）；`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` 可开 WebView2 远程调试。
 

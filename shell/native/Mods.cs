@@ -563,6 +563,22 @@ namespace FoliaLite.Native
             return builder.ToString();
         }
 
+        /// <summary>后台拉取市场目录；结果与错误走 consumeCallback(callbackId)，对应前端 fetchModMarketCatalogAsync。</summary>
+        public void CatalogAsync(string callbackId)
+        {
+            Task.Run(() =>
+            {
+                string result;
+                try { result = Catalog(); }
+                catch (Exception error)
+                {
+                    result = new JsonObjectBuilder().Bool("ok", false).Str("body", "")
+                        .Str("error", string.IsNullOrEmpty(error.Message) ? "市场读取失败" : error.Message).ToString();
+                }
+                StoreCallback(callbackId, result);
+            });
+        }
+
         /// <summary>不访问网络，只读缓存（给同步 prompt 桥用）。</summary>
         public string CachedCatalog()
         {

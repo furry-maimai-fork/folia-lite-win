@@ -79,7 +79,7 @@ index 9327de1..732afc1 100644
                  <LitePermissionGate
                      theme={model.theme}
 diff --git a/web/src/app/LiteStatusToast.tsx b/web/src/app/LiteStatusToast.tsx
-index 685f0e8..5020a4d 100644
+index 1da67bf..7f89518 100644
 --- a/web/src/app/LiteStatusToast.tsx
 +++ b/web/src/app/LiteStatusToast.tsx
 @@ -32,8 +32,8 @@ export default function LiteStatusToast() {
@@ -91,8 +91,8 @@ index 685f0e8..5020a4d 100644
 +    // 没歌提示必须一直留到有歌为止：去掉右上角的关闭按钮；
 +    // 有歌后由 useLiteNoTrackBanner 收起。
      const stickyNoTrack = message.channel === 'playback-load';
- 
-     return createPortal(
+     // 无歌提示是常驻的，不能压在设置面板（z-60）和设置弹层上面；
+     // 降到 z-55，仍在播放页按钮之上，但面板打开后会盖住它。其他临时提示保持 z-600。
 diff --git a/web/src/app/LiteWindowChrome.tsx b/web/src/app/LiteWindowChrome.tsx
 new file mode 100644
 index 0000000..aff6462
@@ -572,7 +572,7 @@ index 8ceca50..817f0d3 100644
 +    }, [hasTrack, enabled, i18n.language]);
  }
 diff --git a/web/src/bridge.ts b/web/src/bridge.ts
-index d9af854..55afeb2 100644
+index 56321c2..bda23cb 100644
 --- a/web/src/bridge.ts
 +++ b/web/src/bridge.ts
 @@ -303,6 +303,7 @@ export type StateData = {
@@ -591,7 +591,7 @@ index d9af854..55afeb2 100644
      setOverlayOpacity?: (opacity: number) => void;
      setStatusBarLyricsEnabled?: (enabled: boolean) => boolean;
      setStatusBarLyricsOptions?: (json: string) => void;
-@@ -628,6 +630,7 @@ const demoState: StateData = {
+@@ -630,6 +632,7 @@ const demoState: StateData = {
      overlayEnabled: false,
      overlayAllApps: false,
      overlayOpacity: 1,
@@ -599,7 +599,7 @@ index d9af854..55afeb2 100644
      statusBarLyricsEnabled: false,
      statusBarLyricsBackgroundOpacity: 0.62,
      statusBarLyricsWidth: 0.8,
-@@ -1559,6 +1562,15 @@ export function setOverlayOpacity(opacity: number) {
+@@ -1561,6 +1564,15 @@ export function setOverlayOpacity(opacity: number) {
      }
  }
  
@@ -1020,7 +1020,7 @@ index c395258..84c0203 100644
      );
  }
 diff --git a/web/src/panel/LiteSettingsTab.tsx b/web/src/panel/LiteSettingsTab.tsx
-index eb6d74b..3b67ee7 100644
+index 425e7b5..ae6a93a 100644
 --- a/web/src/panel/LiteSettingsTab.tsx
 +++ b/web/src/panel/LiteSettingsTab.tsx
 @@ -43,7 +43,7 @@ import { Toggle } from '@/components/modal/settings/kit/Toggle';
@@ -1077,7 +1077,7 @@ index eb6d74b..3b67ee7 100644
      const batteryIgnored = model.state.batteryOptimizationIgnored !== false;
      const [fontOpen, setFontOpen] = useState(false);
      const [overlayOnlyApps, setOverlayOnlyApps] = useState(false);
-@@ -712,9 +706,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -738,9 +732,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
          setUiScaleState(Number(model.state.uiScale ?? 0));
          setUiScalePending(null);
      };
@@ -1087,7 +1087,7 @@ index eb6d74b..3b67ee7 100644
      useEffect(() => {
          setOverlayEnabled(Boolean(model.state.overlayEnabled));
          setOverlayAllApps(Boolean(model.state.overlayAllApps));
-@@ -744,13 +735,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -770,13 +761,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
          model.state.statusBarLyricsMode,
          model.state.statusBarLyricsLocked,
      ]);
@@ -1101,7 +1101,7 @@ index eb6d74b..3b67ee7 100644
      useEffect(() => {
          const overlay = getAppFilter('overlay');
          const remote = getAppFilter('remote');
-@@ -812,46 +796,11 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -838,46 +822,11 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
          setStatusBarLyricsOptions(next);
      };
  
@@ -1148,7 +1148,7 @@ index eb6d74b..3b67ee7 100644
      const theme = model.theme;
      const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
      const randomVisualizerEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
-@@ -1613,15 +1562,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -1639,15 +1588,6 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
  
              <div className="lite-settings-col lite-settings-col--settings">
              <SettingsSection title={t('lite.settings.playbackSection')}>
@@ -1164,7 +1164,7 @@ index eb6d74b..3b67ee7 100644
                  <PanelRow label={t('lite.settings.keepAwake')} hint={t('lite.settings.keepAwakeHint')}>
                      <Toggle
                          checked={keepAwake}
-@@ -2188,6 +2128,15 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -2214,6 +2154,15 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
                          }}
                      />
                  </PanelRow>
@@ -1180,7 +1180,7 @@ index eb6d74b..3b67ee7 100644
                  {!usageAccess && remoteOnlyApps && (
                      <div className="mb-1 flex items-center justify-between rounded-xl bg-[var(--st-fill)] px-3 py-2 text-[11px] text-[color:var(--st-t2)]">
                          <span>{lt("auto.39c504b4db", "需要「使用情况访问」权限才能识别当前前台应用")}</span>
-@@ -2481,7 +2430,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -2507,7 +2456,8 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
                  </PanelRow>
              </SettingsSection>
  
@@ -1190,7 +1190,7 @@ index eb6d74b..3b67ee7 100644
                  <PanelRow
                      label={lt("auto.1727a144e2", "悬浮窗")}
                      hint={overlayEnabled
-@@ -2763,91 +2713,18 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
+@@ -2789,91 +2739,18 @@ export default function LiteSettingsTab({ model, onOpenSubtitleSettings, onStart
                          </PanelRow>
                      </>
                  </LiteCollapse>

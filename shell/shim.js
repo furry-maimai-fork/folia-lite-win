@@ -33,7 +33,7 @@
         'clearFontAsset', 'pickVideo', 'videoAsset', 'clearVideoAsset', 'pickCappellaImages',
         'cappellaAssets', 'clearCappellaAssets', 'startSearch', 'pollSearch', 'startPreview',
         'pollPreview', 'applyLyric', 'clearMatch', 'clearLyricCache', 'retryLyric', 'setLyricFilter',
-        'listMods', 'setModEnabled', 'removeMod', 'modsPath', 'openModsFolder', 'modMarketCatalog',
+        'listMods', 'setModEnabled', 'removeMod', 'modsPath', 'openModsFolder', 'modMarketCatalog', 'modMarketCatalogAsync',
         'modMarketReadme', 'modMarketInstallStatus', 'installMarketMod', 'installMarketModAsync',
         'pickModZip', 'consumeCallback', 'isGeckoBuild', 'listApps', 'getAppFilter', 'setAppFilter',
         'hasUsageAccess', 'openUsageAccessSettings', 'copyText', 'toast', 'openUrl', 'openDownloadPage',
